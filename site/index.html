@@ -54,6 +54,27 @@ main{padding:24px 0 48px;min-height:50vh}
 .steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px;margin-top:14px}
 .steps .card .btn{align-self:start}
 .n{width:36px;height:36px;border-radius:50%;background:var(--or);color:#1a0d00;display:grid;place-items:center;font-weight:800}
+.join{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.4fr);background:var(--card);border:1px solid var(--line);border-radius:24px;overflow:hidden}
+.join-side{background:linear-gradient(160deg,var(--blue),#123a9a);color:#fff;padding:28px;display:flex;flex-direction:column;gap:14px}
+.join-side h2{font-size:clamp(26px,3.4vw,36px)}.join-side p{margin:0;color:#d8e2ff}
+.flow{margin:6px 0 0;padding:0;list-style:none;display:grid;gap:10px;counter-reset:f}
+.flow li{counter-increment:f;display:flex;gap:10px;align-items:center;color:#d8e2ff}
+.flow li::before{content:counter(f);width:30px;height:30px;border-radius:50%;background:var(--or);color:#1a0d00;display:grid;place-items:center;font-weight:800;flex:none}
+.flow b{color:#fff}
+.join-main{padding:24px;display:flex;flex-direction:column;gap:16px}
+.seg{display:flex;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:4px;gap:4px}
+.seg button{flex:1;min-height:44px;border:0;border-radius:10px;background:none;color:var(--ink);font:inherit;font-weight:700;cursor:pointer}
+.seg button[aria-selected=true]{background:var(--blue);color:#fff}
+.pform{display:flex;flex-direction:column;gap:14px}.pform h3{font-size:22px}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.fields label{display:grid;gap:6px;font-weight:600;font-size:14px}.fields .full{grid-column:1/-1}
+.fields input,.fields select,.fields textarea{width:100%}
+textarea{font:inherit;font-size:16px;background:var(--card);color:var(--ink);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;resize:vertical}
+.fields input:focus,.fields select:focus,textarea:focus{border-color:var(--or);outline:none;box-shadow:0 0 0 3px #ffb80040}
+.err{color:#d6342a;font-size:14px;font-weight:600;min-height:1em}
+.big{min-height:52px;font-size:17px}
+.disclose{margin:0;border-top:1px solid var(--line);padding-top:12px}
+@media(max-width:820px){.join{grid-template-columns:1fr}.fields{grid-template-columns:1fr}}
 footer{background:var(--blue);color:#cfdbff;padding:22px 0;font-size:14px}
 footer .w{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 footer .lg{background:#fff;border-radius:14px;padding:8px 14px}footer .lg img{display:block;max-width:100%;height:auto}
@@ -97,12 +118,52 @@ footer .lg{background:#fff;border-radius:14px;padding:8px 14px}footer .lg img{di
   </section>
 
   <section class="view" id="v-inizia">
-    <h2>Unisciti a PONTE</h2>
-    <p class="note">Serve un account GitHub gratuito. Profili e annunci sono pubblici: non inserire dati che vuoi tenere privati.</p>
-    <div class="steps">
-      <div class="card"><span class="n">1</span><h3>Crea un account GitHub</h3><p>È gratis e ti serve per pubblicare e rispondere.</p><a class="ghost" href="https://github.com/signup" target="_blank" rel="noopener">Registrati su GitHub</a></div>
-      <div class="card"><span class="n">2</span><h3>Professionisti: crea il profilo</h3><p>Creator, fotografi, videomaker e altri professionisti: le aziende ti trovano nella ricerca.</p><a class="btn" id="go-profile" target="_blank" rel="noopener">Crea il profilo</a></div>
-      <div class="card"><span class="n">3</span><h3>Aziende: pubblica un annuncio</h3><p>Descrivi la collaborazione: i professionisti rispondono nei commenti e ricevi una notifica.</p><a class="btn" id="go-ad" target="_blank" rel="noopener">Pubblica un annuncio</a></div>
+    <div class="join">
+      <div class="join-side">
+        <img src="logo-mark.webp" width="96" height="96" alt="">
+        <h2>Unisciti a PONTE</h2>
+        <p>Fatti trovare dalle aziende o trova il professionista giusto per la tua campagna.</p>
+        <ol class="flow"><li><b>Compila</b> il modulo</li><li><b>Conferma</b> la pubblicazione</li><li><b>Sei online</b> in pochi minuti</li></ol>
+      </div>
+      <div class="join-main">
+        <div class="seg" role="tablist" aria-label="Tipo di iscrizione">
+          <button role="tab" id="t-prof" aria-selected="true" aria-controls="f-prof">Sono un professionista</button>
+          <button role="tab" id="t-ad" aria-selected="false" aria-controls="f-ad">Sono un’azienda</button>
+        </div>
+
+        <form class="pform" id="f-prof" novalidate>
+          <h3>Crea il tuo profilo professionale</h3>
+          <div class="fields">
+            <label>Nome e cognome<input id="pf-nome" maxlength="60" autocomplete="name" required></label>
+            <label>Ruolo<select id="pf-ruolo"></select></label>
+            <label>Settore<select id="pf-settore"></select></label>
+            <label>Città<input id="pf-citta" maxlength="40" autocomplete="address-level2"></label>
+            <label>Profilo social principale<input id="pf-social" type="url" placeholder="https://instagram.com/iltuonome"></label>
+            <label>Follower<input id="pf-follower" inputmode="numeric" placeholder="25000"></label>
+            <label class="full">Chi sei e cosa offri<textarea id="pf-bio" rows="4" maxlength="400" required></textarea><span class="note"><span id="pf-count">0</span>/400</span></label>
+            <label class="full">Contatto<input id="pf-contatto" maxlength="120" placeholder="Email o link al portfolio"></label>
+          </div>
+          <span class="err" id="pf-err" role="alert"></span>
+          <button class="btn big">Continua e pubblica il profilo</button>
+        </form>
+
+        <form class="pform" id="f-ad" novalidate hidden>
+          <h3>Pubblica un annuncio di collaborazione</h3>
+          <div class="fields">
+            <label class="full">Titolo dell’annuncio<input id="ad-titolo" maxlength="80" placeholder="Es. Reel per il lancio della linea estiva" required></label>
+            <label>Nome azienda<input id="ad-azienda" maxlength="60" autocomplete="organization" required></label>
+            <label>Cerchi<select id="ad-cerco"></select></label>
+            <label>Settore<select id="ad-settore"></select></label>
+            <label>Budget in euro<input id="ad-budget" inputmode="numeric" placeholder="Da concordare"></label>
+            <label class="full">Città<input id="ad-citta" maxlength="40" placeholder="Remoto"></label>
+            <label class="full">Descrizione della collaborazione<textarea id="ad-descrizione" rows="5" maxlength="1000" placeholder="Cosa serve, tempi, tono" required></textarea></label>
+          </div>
+          <span class="err" id="ad-err" role="alert"></span>
+          <button class="btn big">Continua e pubblica l’annuncio</button>
+        </form>
+
+        <p class="note disclose">Profili e annunci sono pubblici. La conferma avviene con un account GitHub gratuito, che puoi creare al momento: i dati del modulo arrivano già compilati.</p>
+      </div>
     </div>
   </section>
   <p class="note" id="updated" style="margin-top:20px"></p>
@@ -110,7 +171,7 @@ footer .lg{background:#fff;border-radius:14px;padding:8px 14px}footer .lg img{di
 
 <footer><div class="w">
   <span class="lg"><img src="logo.webp" width="250" height="82" alt="PONTE – marketplace per collaborazioni tra aziende e creator"></span>
-  <span>Profili e annunci vengono da GitHub e si aggiornano entro pochi minuti.</span>
+  <span>Profili e annunci si aggiornano entro pochi minuti.</span>
 </div></footer>
 
 <script>
@@ -125,7 +186,6 @@ const ini = s => String(s || '?').trim().split(/\s+/).map(w => w[0]).slice(0, 2)
 const fmt = n => n >= 1000 ? (n / 1000).toLocaleString('it-IT', { maximumFractionDigits: 1 }) + 'k' : String(n);
 const has = (q, ...vals) => !q || vals.some(v => String(v || '').toLowerCase().includes(q.toLowerCase()));
 let D = { profiles: [], ads: [], repo: 'jhcreator27/ponte' };
-const form = t => `https://github.com/${D.repo}/issues/new?template=${t}`;
 
 for (const [id, list, all] of [['role1', ROLES, 'Tutti i ruoli'], ['role2', ROLES, 'Cercano qualsiasi ruolo'], ['sec1', SECTORS, 'Tutti i settori'], ['sec2', SECTORS, 'Tutti i settori']])
   $(id).innerHTML = `<option value="">${all}</option>` + list.map(x => `<option>${x}</option>`).join('');
@@ -140,7 +200,7 @@ function renderProfiles() {
     <div class="row"><span class="tag">${esc(p.sector)}</span>${p.followers ? `<span class="tag">${fmt(p.followers)} follower</span>` : ''}</div>
     ${p.contact ? `<span class="note">Contatto: ${https(p.contact) ? `<a href="${esc(p.contact)}" target="_blank" rel="noopener">${esc(p.contact)}</a>` : esc(p.contact)}</span>` : ''}
     <div class="act">${https(p.social) ? `<a class="ghost" href="${esc(p.social)}" target="_blank" rel="noopener">Social</a>` : ''}<a class="btn" href="${esc(https(p.url))}" target="_blank" rel="noopener">Contatta</a></div>
-  </article>`).join('') : `<div class="empty">${q || r || s ? 'Nessun profilo con questi filtri.' : 'Ancora nessun profilo.'} <a href="${esc(form('profilo.yml'))}" target="_blank" rel="noopener">Crea il primo</a>.</div>`;
+  </article>`).join('') : `<div class="empty">${q || r || s ? 'Nessun profilo con questi filtri.' : 'Ancora nessun profilo.'} <a href="#inizia">Crea il primo</a>.</div>`;
 }
 
 function renderAds() {
@@ -153,7 +213,7 @@ function renderAds() {
     <div class="row"><span class="tag">Cerca: ${esc(a.looking)}</span><span class="tag">${esc(a.sector)}</span><span class="tag">${esc(a.city)}</span></div>
     <div class="row" style="justify-content:space-between">${a.budget ? `<span class="money">€ ${a.budget.toLocaleString('it-IT')}</span>` : '<span class="note">Budget da concordare</span>'}<span class="note">${a.comments} risposte</span></div>
     <div class="act"><a class="btn" href="${esc(https(a.url))}" target="_blank" rel="noopener">Rispondi</a></div>
-  </article>`).join('') : `<div class="empty">${q || r || s ? 'Nessun annuncio con questi filtri.' : 'Ancora nessun annuncio.'} <a href="${esc(form('annuncio.yml'))}" target="_blank" rel="noopener">Pubblica il primo</a>.</div>`;
+  </article>`).join('') : `<div class="empty">${q || r || s ? 'Nessun annuncio con questi filtri.' : 'Ancora nessun annuncio.'} <a href="#inizia" data-tab="ad">Pubblica il primo</a>.</div>`;
 }
 
 function route() {
@@ -164,6 +224,38 @@ function route() {
 
 ['q1', 'role1', 'sec1'].forEach(id => $(id).addEventListener('input', renderProfiles));
 ['q2', 'role2', 'sec2'].forEach(id => $(id).addEventListener('input', renderAds));
+
+// Iscrizione: il modulo del sito apre la pagina di conferma con i campi già compilati
+const fill = (id, list) => $(id).innerHTML = list.map(x => `<option>${x}</option>`).join('');
+fill('pf-ruolo', ROLES); fill('pf-settore', SECTORS); fill('ad-cerco', ROLES); fill('ad-settore', SECTORS);
+const tab = which => {
+  $('t-prof').setAttribute('aria-selected', which === 'prof'); $('t-ad').setAttribute('aria-selected', which === 'ad');
+  $('f-prof').hidden = which !== 'prof'; $('f-ad').hidden = which !== 'ad';
+};
+$('t-prof').onclick = () => tab('prof'); $('t-ad').onclick = () => tab('ad');
+$('pf-bio').addEventListener('input', () => $('pf-count').textContent = $('pf-bio').value.length);
+const val = id => $(id).value.trim();
+const publish = (template, title, fields) => {
+  const url = `https://github.com/${D.repo}/issues/new?` + new URLSearchParams({ template, title, ...fields });
+  window.open(url, '_blank', 'noopener') || (location.href = url);
+};
+$('f-prof').onsubmit = e => {
+  e.preventDefault();
+  const social = val('pf-social');
+  const err = !val('pf-nome') ? 'Inserisci il tuo nome' : !val('pf-bio') ? 'Racconta chi sei e cosa offri'
+    : social && !/^https:\/\/\S+$/.test(social) ? 'Il link social deve iniziare con https://'
+    : val('pf-follower') && !/^[\d.\s]+$/.test(val('pf-follower')) ? 'I follower devono essere un numero' : '';
+  $('pf-err').textContent = err; if (err) return;
+  publish('profilo.yml', 'Profilo: ' + val('pf-nome'), { nome: val('pf-nome'), ruolo: $('pf-ruolo').value, settore: $('pf-settore').value, social, follower: val('pf-follower'), citta: val('pf-citta'), bio: val('pf-bio'), contatto: val('pf-contatto') });
+};
+$('f-ad').onsubmit = e => {
+  e.preventDefault();
+  const err = !val('ad-titolo') ? 'Dai un titolo all’annuncio' : !val('ad-azienda') ? 'Inserisci il nome dell’azienda' : !val('ad-descrizione') ? 'Descrivi la collaborazione'
+    : val('ad-budget') && !/^[\d.\s€]+$/.test(val('ad-budget')) ? 'Il budget deve essere un numero' : '';
+  $('ad-err').textContent = err; if (err) return;
+  publish('annuncio.yml', 'Annuncio: ' + val('ad-titolo'), { azienda: val('ad-azienda'), cerco: $('ad-cerco').value, settore: $('ad-settore').value, budget: val('ad-budget'), citta: val('ad-citta'), descrizione: val('ad-descrizione') });
+};
+document.addEventListener('click', e => { if (e.target.closest('[data-tab=ad]')) tab('ad'); });
 addEventListener('hashchange', route);
 route();
 
@@ -172,7 +264,6 @@ fetch('data.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : Promise.re
   $('updated').textContent = 'Aggiornato ' + new Date(D.generated).toLocaleString('it-IT', { dateStyle: 'medium', timeStyle: 'short' }) + '.';
 }).catch(() => { $('updated').textContent = 'Dati non disponibili al momento.'; }).finally(() => {
   $('n-prof').textContent = D.profiles.length; $('n-ads').textContent = D.ads.length;
-  $('go-profile').href = form('profilo.yml'); $('go-ad').href = form('annuncio.yml');
   renderProfiles(); renderAds();
 });
 }

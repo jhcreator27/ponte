@@ -5,7 +5,9 @@ labels: [profilo]
 body:
   - type: markdown
     attributes:
-      value: "Il profilo compare su PONTE entro pochi minuti ed è **pubblico**. Per modificarlo modifica questa issue, per toglierlo chiudila."
+      value: "![PONTE](https://jhcreator27.github.io/ponte/logo.webp)
+
+**Ultimo passo:** controlla il tuo profilo, già compilato con i dati inseriti su PONTE, e premi **Create** in fondo alla pagina. Sarà online in pochi minuti ed è pubblico."
   - type: input
     id: nome
     attributes: { label: Nome }

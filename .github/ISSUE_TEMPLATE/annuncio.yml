@@ -5,7 +5,9 @@ labels: [annuncio]
 body:
   - type: markdown
     attributes:
-      value: "L'annuncio compare su PONTE entro pochi minuti ed è **pubblico**. I professionisti rispondono nei commenti qui sotto. Per chiuderlo, chiudi questa issue."
+      value: "![PONTE](https://jhcreator27.github.io/ponte/logo.webp)
+
+**Ultimo passo:** controlla il tuo annuncio, già compilato con i dati inseriti su PONTE, e premi **Create** in fondo alla pagina. Sarà online in pochi minuti ed è pubblico."
   - type: input
     id: azienda
     attributes: { label: Nome azienda }
