@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { limits, priceEnv } from '../netlify/lib/plans.mjs';
+import { limits, priceEnv } from '../src/lib/plans.mjs';
 
 test('piano pagato attivo dà i limiti del piano', () => {
   assert.equal(limits({ role: 'brand', plan: 'business', plan_status: 'active' }).proposals, 10);

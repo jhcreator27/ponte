@@ -1,5 +1,5 @@
-import { signup, login, logout, handleAuthCallback, requestPasswordRecovery, updateUser, refreshSession, onAuthChange } from '@netlify/identity';
-import { PLANS, CATEGORIES, PLATFORMS } from '../netlify/lib/plans.mjs';
+import { sb, configured } from './lib/supabase.js';
+import { PLANS, CATEGORIES, PLATFORMS } from './lib/plans.mjs';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -25,14 +25,28 @@ function dlg(html) { $('dlgc').innerHTML = html; if (!$('dlg').open) $('dlg').sh
 const closeDlg = () => $('dlg').close();
 $('dlg').addEventListener('click', e => { if (e.target === $('dlg') || e.target.closest('[data-close]')) closeDlg(); });
 
-async function api(path, opts = {}) {
-  try { await refreshSession(); } catch { /* nessuna sessione */ }
-  const r = await fetch('/api' + path, { method: opts.method || 'GET', headers: { 'content-type': 'application/json' }, body: opts.body ? JSON.stringify(opts.body) : undefined, credentials: 'same-origin' });
-  let data = {};
-  try { data = await r.json(); } catch { /* risposta vuota */ }
-  if (!r.ok) { const e = new Error(data.error || 'Qualcosa è andato storto'); Object.assign(e, data, { status: r.status }); throw e; }
+// errori di Supabase/Postgres → messaggio per l'utente; "UPGRADE:" apre l'invito a cambiare piano
+function wrap(error) {
+  const e = new Error(String(error?.message || 'Qualcosa è andato storto').replace(/^UPGRADE:/, ''));
+  if (/^UPGRADE:/.test(error?.message || '')) e.upgrade = true;
+  if (error?.code === '23505') e.message = 'Hai già inviato questa candidatura';
+  if (error?.code === '42501') e.message = 'Accedi e completa il profilo per continuare';
+  return e;
+}
+async function rpc(fn, args) {
+  if (!sb) throw new Error('Il servizio non è ancora configurato');
+  const { data, error } = await sb.rpc(fn, args);
+  if (error) throw wrap(error);
   return data;
 }
+async function q(promise) { const { data, error } = await promise; if (error) throw wrap(error); return data; }
+async function edge(fn, body) {
+  const { data, error } = await sb.functions.invoke(fn, { body });
+  if (error) { let m = error.message; try { m = (await error.context.json()).error || m; } catch { } throw new Error(m); }
+  return data;
+}
+const uidNow = () => S.me?.user?.id;
+
 function handleErr(e) {
   if (e.status === 401) return openAuth('login');
   if (e.needProfile) return openProfile();
@@ -42,6 +56,7 @@ function handleErr(e) {
 
 // ---------- account ----------
 function openAuth(mode = 'login') {
+  if (!configured) return toast('Il servizio non è ancora configurato');
   const signupMode = mode === 'signup';
   const c = dlg(`<h3>${signupMode ? 'Crea il tuo account' : mode === 'forgot' ? 'Recupera la password' : 'Accedi a PONTE'}</h3>
     <form id="aform" class="dlg" style="padding:0" novalidate>
@@ -63,13 +78,15 @@ function openAuth(mode = 'login') {
     if (mode !== 'forgot' && pass.length < 8) return err.textContent = 'La password deve avere almeno 8 caratteri';
     const btn = ev.submitter || $('aform').querySelector('button'); btn.disabled = true; err.textContent = '';
     try {
-      if (mode === 'forgot') { await requestPasswordRecovery(email); dlg('<h3>Controlla la tua email</h3><p>Se l’indirizzo è registrato, riceverai un link per scegliere una nuova password.</p><button class="btn" data-close>Ok</button>'); return; }
+      const redirectTo = location.origin + location.pathname;
+      if (mode === 'forgot') { const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo }); if (error) throw error; dlg('<h3>Controlla la tua email</h3><p>Se l’indirizzo è registrato, riceverai un link per scegliere una nuova password.</p><button class="btn" data-close>Ok</button>'); return; }
       if (signupMode) {
         const name = $('a-name').value.trim();
         if (!name) { err.textContent = 'Inserisci il tuo nome'; btn.disabled = false; return; }
-        const u = await signup(email, pass, { full_name: name });
-        if (!u?.confirmedAt) { dlg(`<h3>Conferma la tua email</h3><p>Ti abbiamo mandato un link a <b>${esc(email)}</b>. Aprilo per attivare l’account, poi accedi.</p><button class="btn" data-close>Ok</button>`); return; }
-      } else await login(email, pass);
+        const { data, error } = await sb.auth.signUp({ email, password: pass, options: { data: { full_name: name }, emailRedirectTo: redirectTo } });
+        if (error) throw error;
+        if (!data.session) { dlg(`<h3>Conferma la tua email</h3><p>Ti abbiamo mandato un link a <b>${esc(email)}</b>. Aprilo per attivare l’account, poi accedi.</p><button class="btn" data-close>Ok</button>`); return; }
+      } else { const { error } = await sb.auth.signInWithPassword({ email, password: pass }); if (error) throw error; }
       closeDlg(); await loadMe(); if (!S.me?.profile) openProfile();
     } catch (e) {
       const m = String(e?.message || '');
@@ -77,7 +94,7 @@ function openAuth(mode = 'login') {
         : /invalid|credentials|password/i.test(m) ? 'Email o password non corrette.'
         : /already|registered|exists/i.test(m) ? 'Esiste già un account con questa email.'
         : /not confirmed|confirm/i.test(m) ? 'Conferma prima la tua email dal link ricevuto.'
-        : /MissingIdentity|not configured/i.test(m) ? 'Il login non è ancora attivo su questo sito.'
+        : /weak|short/i.test(m) ? 'Password troppo debole: usa almeno 8 caratteri con lettere e numeri.'
         : 'Non è stato possibile completare l’operazione. Riprova.';
       btn.disabled = false;
     }
@@ -112,7 +129,14 @@ function openProfile() {
   $('prof').onsubmit = async ev => {
     ev.preventDefault();
     try {
-      await api('/me', { method: 'PUT', body: { role, name: $('p-name').value, company: $('p-company').value, handle: $('p-handle').value, city: $('p-city').value, category: $('p-cat').value, platform: $('p-plat').value, followers: Number($('p-fo').value) || 0, engagement: Number($('p-er').value) || 0, price_from: Number($('p-pr').value) || 0, bio: $('p-bio').value } });
+      const t = id => $(id).value.trim(), creator = role === 'creator';
+      if (!t('p-name')) throw new Error('Inserisci il tuo nome');
+      if (role === 'brand' && !t('p-company')) throw new Error('Inserisci il nome dell’azienda');
+      const row = { name: t('p-name'), company: role === 'brand' ? t('p-company') : null, handle: t('p-handle') || null, city: t('p-city') || null,
+        category: creator ? $('p-cat').value : null, platform: creator ? $('p-plat').value : null,
+        followers: creator ? Math.max(0, Math.round(Number($('p-fo').value) || 0)) : 0, engagement: creator ? Math.min(100, Math.max(0, Number($('p-er').value) || 0)) : 0,
+        price_from: creator ? Math.max(0, Math.round(Number($('p-pr').value) || 0)) : 0, bio: t('p-bio') };
+      await q(first ? sb.from('profiles').insert({ id: uidNow(), role, ...row }) : sb.from('profiles').update(row).eq('id', uidNow()));
       closeDlg(); toast('Profilo salvato'); await loadMe(); refresh();
     } catch (e) { $('p-err').textContent = e.message; }
   };
@@ -123,15 +147,25 @@ function renderAcct() {
   $('acct').innerHTML = me?.user
     ? `<span class="note" style="color:#cfdbff">${esc(p ? (p.company || p.name) : me.user.email)}</span><button class="ghost" id="btn-logout">Esci</button>`
     : `<button class="ghost" id="btn-signup">Registrati</button><button class="btn" id="btn-login">Accedi</button>`;
-  $('btn-logout') && ($('btn-logout').onclick = async () => { try { await logout(); } catch { } S.me = null; renderAcct(); refresh(); location.hash = 'proposte'; });
+  $('btn-logout') && ($('btn-logout').onclick = async () => { try { await sb.auth.signOut(); } catch { } S.me = null; renderAcct(); refresh(); location.hash = 'proposte'; });
   $('btn-login') && ($('btn-login').onclick = () => openAuth('login'));
   $('btn-signup') && ($('btn-signup').onclick = () => openAuth('signup'));
   $('nav-pub').hidden = p?.role !== 'brand';
-  $('nav-act').hidden = !p; $('nav-msg').hidden = !p; $('nav-admin').hidden = !me?.admin;
+  $('nav-act').hidden = !p; $('nav-msg').hidden = !p; $('nav-admin').hidden = !me?.usage?.admin;
 }
 
+const PLAN_NAME = (role, plan, status) => PLANS[role]?.[status === 'active' || status === 'trialing' ? plan : 'free']?.name || PLANS[role].free.name;
 async function loadMe() {
-  try { S.me = await api('/me'); } catch { S.me = null; }
+  S.me = null;
+  try {
+    const { data: { session } } = sb ? await sb.auth.getSession() : { data: {} };
+    if (session) {
+      const user = session.user;
+      const profile = await q(sb.from('profiles').select('*').eq('id', user.id).maybeSingle());
+      const usage = profile ? await rpc('my_usage') : null;
+      S.me = { user, profile: profile && { ...profile, user_id: profile.id, planName: PLAN_NAME(profile.role, profile.plan, profile.plan_status), hasBilling: usage?.has_billing }, usage };
+    }
+  } catch { /* non collegato */ }
   if (S.me?.profile) S.pp = S.me.profile.role;
   renderAcct();
 }
@@ -141,16 +175,17 @@ function chips(el, key, cb) {
   $(el).innerHTML = ['', ...CATEGORIES].map(c => `<button class="chip" data-c="${c}" aria-pressed="${S[key] === c}">${c || 'Tutte'}</button>`).join('');
   $(el).onclick = e => { const b = e.target.closest('[data-c]'); if (b) { S[key] = b.dataset.c; chips(el, key, cb); cb(); } };
 }
-const qs = o => new URLSearchParams(Object.entries(o).filter(([, v]) => v)).toString();
 
 async function loadStats() {
-  try { const s = await api('/stats'); $('s-prop').textContent = s.proposals; $('s-cre').textContent = s.creators; $('s-bud').textContent = eur(s.budget); } catch { }
+  try { const s = await rpc('stats'); $('s-prop').textContent = s.proposals; $('s-cre').textContent = s.creators; $('s-bud').textContent = eur(s.budget); } catch { }
 }
 
 async function loadProposals() {
   const el = $('plist');
   try {
-    const { proposals, ads } = await api('/proposals?' + qs({ cat: S.cat1, plat: $('plat1').value, q: S.q, sort: $('sort').value }));
+    const [proposals, ads] = await Promise.all([
+      rpc('list_proposals', { p_cat: S.cat1 || null, p_plat: $('plat1').value || null, p_q: S.q || null, p_sort: $('sort').value }),
+      q(sb.from('ads').select('id,title,body,link,label').order('created_at', { ascending: false }).limit(5))]);
     const role = S.me?.profile?.role;
     const cards = proposals.map(p => {
       const dl = daysLeft(p.deadline), mine = p.brand_user_id && S.me?.profile?.user_id === p.brand_user_id;
@@ -171,13 +206,13 @@ async function loadProposals() {
 async function loadCreators() {
   const el = $('clist');
   try {
-    const list = await api('/creators?' + qs({ cat: S.cat2, plat: $('plat2').value, q: S.q }));
+    const list = await rpc('list_creators', { p_cat: S.cat2 || null, p_plat: $('plat2').value || null, p_q: S.q || null });
     el.innerHTML = list.length ? list.map(c => `<article class="card${c.premium ? ' feat' : ''}">
       <div class="row" style="justify-content:space-between"><div class="brand"><span class="av" style="background:${color(c.category)};border-radius:50%">${esc(ini(c.name))}</span><div>${esc(c.name)}<div class="note">${esc([c.handle, c.city].filter(Boolean).join(' · '))}</div></div></div>${c.premium ? '<span class="tag pro">Premium</span>' : ''}</div>
       <p>${esc(c.bio)}</p>
       <div class="row"><span class="tag">${esc(c.category)}</span><span class="tag">${esc(c.platform)}</span></div>
       <div class="row" style="gap:18px"><div><b style="font-size:20px">${fmtF(c.followers)}</b><div class="note">follower</div></div><div><b style="font-size:20px">${String(c.engagement).replace('.', ',')}%</b><div class="note">engagement</div></div>${c.price_from ? `<div><b style="font-size:20px">da ${eur(c.price_from)}</b><div class="note">a contenuto</div></div>` : ''}</div>
-      <div class="act">${S.me?.profile?.role !== 'creator' ? `<button class="btn" data-msg="${esc(c.user_id)}" data-name="${esc(c.name)}">Proponi collaborazione</button>` : ''}<button class="link" data-report="profile" data-target="${esc(c.user_id)}">Segnala</button></div></article>`).join('')
+      <div class="act">${S.me?.profile?.role !== 'creator' ? `<button class="btn" data-msg="${esc(c.id)}" data-name="${esc(c.name)}">Proponi collaborazione</button>` : ''}<button class="link" data-report="profile" data-target="${esc(c.id)}">Segnala</button></div></article>`).join('')
       : `<div class="empty">${S.q || S.cat2 || $('plat2').value ? 'Nessun creator con questi filtri.' : 'Ancora nessun creator iscritto.'}</div>`;
   } catch (e) { el.innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
 }
@@ -193,23 +228,23 @@ function applyDialog(id, title, budget) {
   $('apf').onsubmit = async ev => {
     ev.preventDefault();
     if (!$('ap-msg').value.trim()) return $('ap-err').textContent = 'Scrivi un messaggio all’azienda';
-    try { await api(`/proposals/${id}/apply`, { method: 'POST', body: { fee: Number($('ap-fee').value) || 0, message: $('ap-msg').value } }); closeDlg(); toast('Candidatura inviata'); loadProposals(); loadMe(); }
+    try { await q(sb.from('applications').insert({ proposal_id: Number(id), creator_id: uidNow(), fee: Math.max(0, Math.round(Number($('ap-fee').value) || 0)), message: $('ap-msg').value.trim() })); closeDlg(); toast('Candidatura inviata'); loadProposals(); loadMe(); }
     catch (e) { if (e.upgrade || e.status === 401 || e.needProfile) handleErr(e); else $('ap-err').textContent = e.message; }
   };
 }
 
 async function appsDialog(id) {
   try {
-    const r = await api(`/proposals/${id}/applications`);
+    const r = await rpc('proposal_applications', { p_id: Number(id) });
     const c = dlg(`<h3>Candidati (${r.total})</h3>
-      ${r.applications.map(a => `<div class="li"><div style="flex:1"><b>${esc(a.creator.name)}</b> ${a.creator.premium ? '<span class="tag pro">Premium</span>' : ''}
-        <div class="note">${esc([a.creator.handle, a.creator.platform, fmtF(a.creator.followers) + ' follower'].filter(Boolean).join(' · '))} · chiede ${eur(a.fee)}</div><p style="margin:6px 0 0;white-space:pre-line">${esc(a.message)}</p></div>
+      ${r.applications.map(a => `<div class="li"><div style="flex:1"><b>${esc(a.name)}</b> ${a.premium ? '<span class="tag pro">Premium</span>' : ''}
+        <div class="note">${esc([a.handle, a.platform, fmtF(a.followers) + ' follower'].filter(Boolean).join(' · '))} · chiede ${eur(a.fee)}</div><p style="margin:6px 0 0;white-space:pre-line">${esc(a.message)}</p></div>
         <div class="row"><span class="st ${a.status}">${{ pending: 'Da valutare', accepted: 'Accettata', rejected: 'Rifiutata' }[a.status]}</span>
         <button class="btn" data-st="accepted" data-id="${a.id}">Accetta</button><button class="ghost" data-st="rejected" data-id="${a.id}">Rifiuta</button>
-        <button class="ghost" data-msg="${esc(a.creator.user_id)}" data-name="${esc(a.creator.name)}">Scrivi</button></div></div>`).join('') || '<p>Ancora nessuna candidatura.</p>'}
-      ${r.hiddenByPlan ? `<p class="note">Altre ${r.hiddenByPlan} candidature sono visibili con il piano Business. <a href="#piani" data-close>Vedi i piani</a></p>` : ''}
+        <button class="ghost" data-msg="${esc(a.creator_id)}" data-name="${esc(a.name)}">Scrivi</button></div></div>`).join('') || '<p>Ancora nessuna candidatura.</p>'}
+      ${r.hidden_by_plan ? `<p class="note">Altre ${r.hidden_by_plan} candidature sono visibili con il piano Business. <a href="#piani" data-close>Vedi i piani</a></p>` : ''}
       <button class="ghost" data-close>Chiudi</button>`);
-    c.querySelectorAll('[data-st]').forEach(b => b.onclick = async () => { try { await api(`/applications/${b.dataset.id}/status`, { method: 'POST', body: { status: b.dataset.st } }); toast('Stato aggiornato'); appsDialog(id); } catch (e) { handleErr(e); } });
+    c.querySelectorAll('[data-st]').forEach(b => b.onclick = async () => { try { await rpc('set_application_status', { p_id: Number(b.dataset.id), p_status: b.dataset.st }); toast('Stato aggiornato'); appsDialog(id); } catch (e) { handleErr(e); } });
   } catch (e) { handleErr(e); }
 }
 
@@ -220,7 +255,7 @@ function msgDialog(to, name) {
   $('mf').onsubmit = async ev => {
     ev.preventDefault();
     if (!$('m-body').value.trim()) return $('m-err').textContent = 'Scrivi un messaggio';
-    try { await api('/messages', { method: 'POST', body: { to, body: $('m-body').value } }); closeDlg(); toast('Messaggio inviato'); if (location.hash === '#messaggi') loadMessages(); }
+    try { await q(sb.from('messages').insert({ from_id: uidNow(), to_id: to, body: $('m-body').value.trim() })); closeDlg(); toast('Messaggio inviato'); if (location.hash === '#messaggi') loadMessages(); }
     catch (e) { if (e.upgrade || e.status === 401) handleErr(e); else $('m-err').textContent = e.message; }
   };
 }
@@ -228,7 +263,7 @@ function msgDialog(to, name) {
 function reportDialog(kind, target) {
   if (!S.me?.user) return openAuth('login');
   dlg(`<h3>Segnala</h3><form id="rf" class="dlg" style="padding:0"><label>Motivo<textarea id="r-why" rows="3" maxlength="300" required></textarea></label><div class="row"><button class="btn">Invia segnalazione</button><button type="button" class="ghost" data-close>Annulla</button></div></form>`);
-  $('rf').onsubmit = async ev => { ev.preventDefault(); try { await api('/report', { method: 'POST', body: { kind, target, reason: $('r-why').value } }); closeDlg(); toast('Grazie, controlleremo'); } catch (e) { handleErr(e); } };
+  $('rf').onsubmit = async ev => { ev.preventDefault(); try { await q(sb.from('reports').insert({ reporter: uidNow(), kind, target: String(target), reason: $('r-why').value.trim() })); closeDlg(); toast('Grazie, controlleremo'); } catch (e) { handleErr(e); } };
 }
 
 document.addEventListener('click', e => {
@@ -250,7 +285,9 @@ $('pform').onsubmit = async e => {
   if (!v('f-title') || !v('f-desc') || Number(v('f-bud')) < 50 || !v('f-dead')) return $('f-err').textContent = 'Compila titolo, descrizione, budget (minimo € 50) e scadenza.';
   $('f-err').textContent = '';
   try {
-    await api('/proposals', { method: 'POST', body: { title: v('f-title'), description: v('f-desc'), category: $('f-cat').value, platform: $('f-plat').value, budget: Number(v('f-bud')), deadline: v('f-dead'), city: v('f-city') } });
+    if (!S.me?.user) return openAuth('login');
+    if (!S.me.profile) return openProfile();
+    await q(sb.from('proposals').insert({ brand_id: uidNow(), title: v('f-title'), description: v('f-desc'), category: $('f-cat').value, platform: $('f-plat').value, budget: Math.round(Number(v('f-bud'))), deadline: v('f-dead'), city: v('f-city') || 'Remoto' }));
     $('pform').reset(); $('f-dead').value = today(14); toast('Proposta pubblicata'); location.hash = 'proposte'; loadStats(); loadProposals(); loadMe();
   } catch (err) { if (err.upgrade || err.status === 401 || err.needProfile) handleErr(err); else $('f-err').textContent = err.message; }
 };
@@ -260,7 +297,7 @@ const ST = { pending: 'In valutazione', accepted: 'Accettata', rejected: 'Non se
 async function loadActivity() {
   const p = S.me?.profile; if (!p) return;
   try {
-    const r = await api('/me/activity');
+    const list = await rpc('my_activity'), r = { proposals: list, applications: list };
     if (p.role === 'brand') {
       $('act1-t').textContent = 'Le mie proposte';
       $('act1').innerHTML = r.proposals.length ? r.proposals.map(x => `<div class="li"><div><b>${esc(x.title)}</b><div class="note">${eur(x.budget)} · ${x.applicants} candidati${x.featured ? ' · in evidenza' : ''}</div></div>
@@ -276,8 +313,8 @@ async function loadActivity() {
       <div class="li"><div>${p.role === 'creator' ? 'Candidature questo mese' : 'Proposte attive'}</div><b>${u.used} / ${inf ? '∞' : u.limit}</b></div>
       <div class="bar"><div style="width:${inf ? 8 : Math.min(100, u.used / u.limit * 100)}%"></div></div>
       ${p.hasBilling ? '<div class="li"><span>Fatture, metodo di pagamento e disdetta</span><button class="ghost" id="btn-portal">Gestisci abbonamento</button></div>' : ''}`;
-    $('btn-portal') && ($('btn-portal').onclick = async () => { try { location.href = (await api('/portal', { method: 'POST' })).url; } catch (e) { handleErr(e); } });
-    $('act1').querySelectorAll('[data-closep]').forEach(b => b.onclick = async () => { try { await api(`/proposals/${b.dataset.closep}/close`, { method: 'POST' }); toast('Proposta chiusa'); await loadMe(); loadActivity(); loadProposals(); loadStats(); } catch (e) { handleErr(e); } });
+    $('btn-portal') && ($('btn-portal').onclick = async () => { try { location.href = (await edge('portal')).url; } catch (e) { handleErr(e); } });
+    $('act1').querySelectorAll('[data-closep]').forEach(b => b.onclick = async () => { try { await q(sb.from('proposals').update({ status: 'closed' }).eq('id', Number(b.dataset.closep))); toast('Proposta chiusa'); await loadMe(); loadActivity(); loadProposals(); loadStats(); } catch (e) { handleErr(e); } });
     $('act1').querySelectorAll('[data-feat]').forEach(b => b.onclick = () => checkout({ featured: Number(b.dataset.feat) }));
   } catch (e) { handleErr(e); }
 }
@@ -285,17 +322,17 @@ async function loadActivity() {
 async function checkout(body) {
   if (!S.me?.user) return openAuth('signup');
   if (!S.me.profile) return openProfile();
-  try { location.href = (await api('/checkout', { method: 'POST', body })).url; } catch (e) { handleErr(e); }
+  try { location.href = (await edge('checkout', body)).url; } catch (e) { handleErr(e); }
 }
 
 // ---------- messaggi ----------
 async function loadMessages() {
   try {
-    const { me, messages } = await api('/messages');
+    const me = uidNow(), messages = await rpc('my_messages');
     const threads = new Map();
-    for (const m of messages) { const other = m.from_user === me ? m.to_user : m.from_user; if (!threads.has(other)) threads.set(other, { name: m.from_user === me ? (m.to_company || m.to_name) : (m.from_company || m.from_name), list: [] }); threads.get(other).list.push(m); }
+    for (const m of messages) { const other = m.from_id === me ? m.to_id : m.from_id; if (!threads.has(other)) threads.set(other, { name: m.from_id === me ? m.to_name : m.from_name, list: [] }); threads.get(other).list.push(m); }
     $('mlist').innerHTML = threads.size ? [...threads].map(([id, t]) => `<div class="li" style="display:block"><div class="row" style="justify-content:space-between"><b>${esc(t.name)}</b><button class="ghost" data-msg="${esc(id)}" data-name="${esc(t.name)}">Rispondi</button></div>
-      ${t.list.slice(0, 6).reverse().map(m => `<p style="margin:8px 0;${m.from_user === me ? 'text-align:right' : ''}"><span class="note">${m.from_user === me ? 'Tu' : esc(t.name)} · ${new Date(m.created_at).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' })}</span><br><span style="white-space:pre-line">${esc(m.body)}</span></p>`).join('')}</div>`).join('')
+      ${t.list.slice(0, 6).reverse().map(m => `<p style="margin:8px 0;${m.from_id === me ? 'text-align:right' : ''}"><span class="note">${m.from_id === me ? 'Tu' : esc(t.name)} · ${new Date(m.created_at).toLocaleString('it-IT', { dateStyle: 'short', timeStyle: 'short' })}</span><br><span style="white-space:pre-line">${esc(m.body)}</span></p>`).join('')}</div>`).join('')
       : '<p class="note">Nessun messaggio. Le conversazioni con aziende e creator compaiono qui.</p>';
   } catch (e) { handleErr(e); }
 }
@@ -320,7 +357,7 @@ $('plans').onclick = e => {
   const k = b.dataset.plan;
   if (k === 'free') return S.me?.user ? (location.hash = 'attivita') : openAuth('signup');
   if (S.me?.profile && S.me.profile.role !== S.pp) return toast(`Questo piano è per ${S.pp === 'brand' ? 'le aziende' : 'i creator'}`);
-  if (S.me?.profile?.hasBilling && S.me.profile.plan !== 'free') return api('/portal', { method: 'POST' }).then(r => location.href = r.url).catch(handleErr);
+  if (S.me?.profile?.hasBilling && S.me.profile.plan !== 'free') return edge('portal').then(r => location.href = r.url).catch(handleErr);
   checkout({ plan: k, period: S.yr ? 'year' : 'month' });
 };
 $('b-m').onclick = () => { S.yr = false; renderPlans(); }; $('b-y').onclick = () => { S.yr = true; renderPlans(); };
@@ -329,7 +366,7 @@ $('pp-brand').onclick = () => { S.pp = 'brand'; renderPlans(); }; $('pp-creator'
 // ---------- admin ----------
 async function loadAdmin() {
   try {
-    const r = await api('/admin');
+    const o = await rpc('admin_overview'), r = { stats: o, subs: o.subs, ads: o.ads, reports: o.reports };
     const PN = { brand: PLANS.brand, creator: PLANS.creator };
     $('admin').innerHTML = `<div class="kpis"><div><b>${r.stats.brands}</b>aziende</div><div><b>${r.stats.creators}</b>creator</div><div><b>${r.stats.open_proposals}</b>proposte aperte</div><div><b>${r.stats.applications}</b>candidature</div>
       ${r.subs.map(s => `<div><b>${s.n}</b>${esc(PN[s.role]?.[s.plan]?.name || s.plan)}</div>`).join('')}</div>
@@ -337,9 +374,9 @@ async function loadAdmin() {
         <form id="adf" class="dlg" style="padding:0"><label>Titolo<input id="ad-t" maxlength="80"></label><label>Testo<input id="ad-b" maxlength="200"></label><label>Link (https://…)<input id="ad-l" type="url"></label><label>Testo pulsante<input id="ad-x" maxlength="30" value="Scopri"></label><button class="btn">Aggiungi annuncio</button></form>
         ${r.ads.map(a => `<div class="li"><div><b>${esc(a.title)}</b><div class="note">${esc(a.link)}</div></div><button class="ghost" data-adt="${a.id}">${a.active ? 'Disattiva' : 'Attiva'}</button></div>`).join('')}</div>
       <div class="box"><h3>Segnalazioni</h3>${r.reports.map(x => `<div class="li"><div><b>${x.kind === 'proposal' ? 'Proposta' : 'Profilo'} ${esc(x.target)}</b><div class="note">${esc(x.reason)}</div></div><button class="ghost" data-hide="${esc(x.kind)}" data-target="${esc(x.target)}">Nascondi</button></div>`).join('') || '<p class="note">Nessuna segnalazione.</p>'}</div></div>`;
-    $('adf').onsubmit = async ev => { ev.preventDefault(); try { await api('/admin/ads', { method: 'POST', body: { title: $('ad-t').value, body: $('ad-b').value, link: $('ad-l').value, label: $('ad-x').value } }); toast('Annuncio aggiunto'); loadAdmin(); } catch (e) { handleErr(e); } };
-    $('admin').querySelectorAll('[data-adt]').forEach(b => b.onclick = async () => { await api(`/admin/ads/${b.dataset.adt}/toggle`, { method: 'POST' }).catch(handleErr); loadAdmin(); });
-    $('admin').querySelectorAll('[data-hide]').forEach(b => b.onclick = async () => { await api('/admin/hide', { method: 'POST', body: { kind: b.dataset.hide, target: b.dataset.target } }).catch(handleErr); toast('Nascosto'); });
+    $('adf').onsubmit = async ev => { ev.preventDefault(); try { await rpc('admin_add_ad', { p_title: $('ad-t').value.trim(), p_body: $('ad-b').value.trim(), p_link: $('ad-l').value.trim(), p_label: $('ad-x').value });  toast('Annuncio aggiunto'); loadAdmin(); } catch (e) { handleErr(e); } };
+    $('admin').querySelectorAll('[data-adt]').forEach(b => b.onclick = async () => { await rpc('admin_toggle_ad', { p_id: Number(b.dataset.adt) }).catch(handleErr); loadAdmin(); });
+    $('admin').querySelectorAll('[data-hide]').forEach(b => b.onclick = async () => { await rpc('admin_hide', { p_kind: b.dataset.hide, p_target: b.dataset.target }).catch(handleErr); toast('Nascosto'); });
   } catch (e) { $('admin').innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
 }
 
@@ -359,7 +396,7 @@ function route() {
   if (v === 'piani') renderPlans();
   if (v === 'admin') loadAdmin();
 }
-function refresh() { loadStats(); loadProposals(); loadCreators(); renderPlans(); route(); }
+function refresh() { if (configured) { loadStats(); loadProposals(); loadCreators(); } renderPlans(); route(); }
 
 $('qform').onsubmit = e => { e.preventDefault(); S.q = $('q').value.trim(); loadProposals(); loadCreators(); if (!['#proposte', '#creator'].includes(location.hash)) location.hash = 'proposte'; };
 $('sort').onchange = loadProposals; $('plat1').onchange = loadProposals; $('plat2').onchange = loadCreators;
@@ -367,17 +404,21 @@ $('btn-profile').onclick = openProfile;
 chips('fcat1', 'cat1', loadProposals); chips('fcat2', 'cat2', loadCreators);
 addEventListener('hashchange', route);
 
+function askNewPassword() {
+  dlg(`<h3>Scegli una nuova password</h3><form id="rp" class="dlg" style="padding:0"><label>Nuova password<input id="rp-p" type="password" autocomplete="new-password" minlength="8" required></label><span class="err" id="rp-e" role="alert"></span><button class="btn">Salva password</button></form>`);
+  $('rp').onsubmit = async ev => { ev.preventDefault(); if ($('rp-p').value.length < 8) return $('rp-e').textContent = 'Almeno 8 caratteri'; const { error } = await sb.auth.updateUser({ password: $('rp-p').value }); if (error) $('rp-e').textContent = 'Non è stato possibile salvarla, riprova'; else { closeDlg(); toast('Password aggiornata'); } };
+}
+
 (async () => {
-  try {
-    const cb = await handleAuthCallback();
-    if (cb?.type === 'recovery') {
-      dlg(`<h3>Scegli una nuova password</h3><form id="rp" class="dlg" style="padding:0"><label>Nuova password<input id="rp-p" type="password" autocomplete="new-password" minlength="8" required></label><span class="err" id="rp-e" role="alert"></span><button class="btn">Salva password</button></form>`);
-      $('rp').onsubmit = async ev => { ev.preventDefault(); if ($('rp-p').value.length < 8) return $('rp-e').textContent = 'Almeno 8 caratteri'; try { await updateUser({ password: $('rp-p').value }); closeDlg(); toast('Password aggiornata'); } catch { $('rp-e').textContent = 'Non è stato possibile salvarla, riprova'; } };
-    } else if (cb?.type === 'confirmation') toast('Email confermata, benvenuto su PONTE');
-  } catch { /* nessun callback o Identity non attivo */ }
-  try { S.cfg = await api('/config'); } catch { }
-  await loadMe();
+  S.cfg = { payments: import.meta.env.VITE_PAYMENTS === 'on' };
+  if (!configured) { renderAcct(); refresh(); $('plist').innerHTML = $('clist').innerHTML = '<div class="empty">Il servizio non è ancora configurato.</div>'; return; }
+  sb.auth.onAuthStateChange((ev) => {
+    if (ev === 'PASSWORD_RECOVERY') askNewPassword();
+    if (ev === 'SIGNED_IN' || ev === 'SIGNED_OUT') setTimeout(async () => { await loadMe(); refresh(); if (S.me?.user && !S.me.profile) openProfile(); }, 0);
+  });
+  await loadMe(); // legge anche i token dei link di conferma email e recupero password
+  // quei link tornano con i token nell'hash: una volta letti, torna alla bacheca
+  if (/access_token|error_description/.test(location.hash)) { if (/error_description/.test(location.hash)) toast('Il link è scaduto o non è valido'); history.replaceState(null, '', location.pathname + '#proposte'); }
   refresh();
   if (S.me?.user && !S.me.profile) openProfile();
-  onAuthChange(async ev => { if (ev === 'logout' || ev === 'login') { await loadMe(); refresh(); } });
 })();

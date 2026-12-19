@@ -3,18 +3,15 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "netlify dev",
+    "dev": "vite",
     "build": "vite build",
-    "test": "node --test --test-force-exit --experimental-test-module-mocks test/*.test.mjs"
-  },
-  "dependencies": {
-    "@netlify/database": "2.0.6",
-    "@netlify/functions": "7.1.1",
-    "@netlify/identity": "2.0.1",
-    "stripe": "23.4.0"
+    "test": "node --test test/*.test.mjs"
   },
   "devDependencies": {
-    "@netlify/database-dev": "^1.0.2",
+    "@electric-sql/pglite": "^0.6.3",
     "vite": "8.4.4"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.120.1"
   }
 }

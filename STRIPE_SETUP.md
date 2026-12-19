@@ -18,7 +18,7 @@ In *Catalogo prodotti* crea questi prodotti, ognuno con i prezzi indicati (IVA e
 
 ## 3. Webhook
 *Sviluppatori* → *Webhook* → *Aggiungi endpoint*:
-- URL: `https://ponte-marketplace.netlify.app/webhooks/stripe` (o il tuo dominio)
+- URL: `https://IL-TUO-PROJECT-REF.supabase.co/functions/v1/stripe-webhook`
 - Eventi: `checkout.session.completed`, `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.payment_failed`
 
 Copia il **Signing secret** (inizia con `whsec_`).
@@ -26,11 +26,22 @@ Copia il **Signing secret** (inizia con `whsec_`).
 ## 4. Portale clienti
 *Impostazioni* → *Billing* → *Customer portal*: attivalo e consenti disdetta e cambio metodo di pagamento.
 
-## 5. Variabili su Netlify
-Progetto **ponte-marketplace** → *Project configuration* → *Environment variables*. Aggiungi, segnando come segrete le prime due:
+## 5. Chiavi su GitHub
+Repository **ponte** → *Settings → Secrets and variables → Actions*:
 
-- `STRIPE_SECRET_KEY` (inizia con `sk_live_` o `sk_test_`)
-- `STRIPE_WEBHOOK_SECRET`
-- tutti gli ID prezzo della tabella
+- **Secrets**: `STRIPE_SECRET_KEY` (inizia con `sk_live_` o `sk_test_`) e `STRIPE_WEBHOOK_SECRET` (inizia con `whsec_`)
+- **Variable** `STRIPE_PRICES`: tutti gli ID prezzo, uno per riga:
 
-Poi fai un nuovo deploy (*Deploys* → *Trigger deploy*). I pulsanti dei piani diventano attivi.
+```
+STRIPE_PRICE_BUSINESS_M=price_...
+STRIPE_PRICE_BUSINESS_Y=price_...
+STRIPE_PRICE_AGENCY_M=price_...
+STRIPE_PRICE_AGENCY_Y=price_...
+STRIPE_PRICE_PREMIUM_M=price_...
+STRIPE_PRICE_PREMIUM_Y=price_...
+STRIPE_PRICE_PROSTUDIO_M=price_...
+STRIPE_PRICE_PROSTUDIO_Y=price_...
+STRIPE_PRICE_FEATURED=price_...
+```
+
+Poi *Actions → Pubblica PONTE → Run workflow*: le chiavi passano alle funzioni su Supabase e i pulsanti dei piani diventano attivi.
