@@ -31,3 +31,6 @@ Il sito: https://jhcreator27.github.io/ponte/
 
 ## Testo della privacy
 È provvisorio: fallo rivedere a un legale e completa i dati del titolare prima del lancio.
+
+## Logo
+Nella cartella `brand/` ci sono il logo completo e il solo simbolo in tre versioni, con sfondo trasparente: a colori (`-color`), bianco (`-white`, per sfondi scuri) e nero (`-black`, per stampa e sfondi chiari). Sul sito: bianco su intestazione, piè di pagina e riquadro di iscrizione; a colori nell'icona e nell'area principale.
