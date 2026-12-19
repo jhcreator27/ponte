@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PONTE – creator e aziende</title>
+<meta name="description" content="PONTE mette in contatto aziende, creator e professionisti: profili professionali, ricerca dei creator e annunci di collaborazione.">
+<link rel="icon" href="logo-mark.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f6f8fd,#07122b);--card:light-dark(#fff,#0f1f45);--ink:light-dark(#0b1633,#eef2fb);--mute:light-dark(#55607a,#a9b4cf);--line:light-dark(#dfe5f2,#21335f);--blue:#0b1d48;--or:#ffb800;--or-ink:light-dark(#9a5a00,#ffc93d)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.1;margin:0}
+.w{max-width:1200px;margin:auto;padding:0 18px}
+a{color:inherit}
+input,select{font:inherit;font-size:16px;background:var(--card);color:var(--ink);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;min-height:44px}
+:focus-visible{outline:3px solid var(--or);outline-offset:2px}
+.btn,.ghost{display:inline-grid;place-items:center;min-height:44px;padding:0 18px;border-radius:12px;font-weight:700;text-decoration:none;border:0;cursor:pointer;font-size:16px}
+.btn{background:var(--or);color:#1a0d00}.ghost{background:transparent;color:inherit;border:1.5px solid currentColor}
+.tag{display:inline-block;font-size:13px;font-weight:700;padding:3px 10px;border-radius:99px;background:light-dark(#e8eefc,#1b2e5e);color:light-dark(#0a5fe0,#bcd0ff)}
+.note{font-size:13px;color:var(--mute)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+header{background:var(--blue);color:#fff;position:sticky;top:0;z-index:5}
+header .w{display:flex;align-items:center;gap:14px;min-height:64px;flex-wrap:wrap}
+.logo{font-weight:800;font-size:24px;display:flex;align-items:center;gap:8px;text-decoration:none;color:#fff}
+nav{display:flex;gap:4px;flex:1;overflow-x:auto}
+nav a{color:#cfdbff;text-decoration:none;padding:10px 12px;border-radius:10px;font-weight:600;white-space:nowrap}
+nav a[aria-current]{background:#ffffff1f;color:#fff}
+@media(max-width:700px){nav{order:3;flex-basis:100%;padding-bottom:8px}header .btn{margin-left:auto}}
+
+.hero{background:linear-gradient(160deg,var(--blue),#123a9a);color:#fff;padding:32px 0}
+.hero .w{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,.6fr);gap:24px;align-items:center}
+.hero h1{font-size:clamp(30px,5vw,48px);font-weight:800}
+.hero p{color:#d8e2ff;font-size:17px;max-width:56ch}
+.hero img{width:100%;max-width:230px;justify-self:center;filter:drop-shadow(0 20px 40px #0006)}
+.stats{display:flex;gap:28px;margin-top:16px}.stats b{display:block;font-size:30px;color:var(--or)}.stats span{font-size:14px;color:#cfdbff}
+@media(max-width:760px){.hero .w{grid-template-columns:1fr}.hero img{display:none}}
+
+main{padding:24px 0 48px;min-height:50vh}
+.view{display:none}.view.on{display:block}
+.bar{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 18px}.bar input{flex:2 1 220px}.bar select{flex:1 1 150px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.card h3{font-size:19px}.card p{margin:0;color:var(--mute);font-size:15px;white-space:pre-line}
+.who{display:flex;gap:10px;align-items:center;font-weight:700}
+.av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:800;flex:none}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.money{font-size:22px;font-weight:800;color:var(--or-ink)}
+.card .act{margin-top:auto;display:flex;gap:8px;flex-wrap:wrap}
+.empty{grid-column:1/-1;padding:36px;text-align:center;color:var(--mute);background:var(--card);border:1px dashed var(--line);border-radius:20px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px;margin-top:14px}
+.steps .card .btn{align-self:start}
+.n{width:36px;height:36px;border-radius:50%;background:var(--or);color:#1a0d00;display:grid;place-items:center;font-weight:800}
+footer{background:var(--blue);color:#cfdbff;padding:22px 0;font-size:14px}
+footer .w{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+footer .lg{background:#fff;border-radius:14px;padding:8px 14px}footer .lg img{display:block;max-width:100%;height:auto}
+</style>
+</head>
+<body>
+<header><div class="w">
+  <a class="logo" href="#creator"><img src="logo-mark.webp" width="40" height="40" alt="">PONTE</a>
+  <nav aria-label="Sezioni"><a href="#creator">Cerca creator</a><a href="#annunci">Annunci</a><a href="#inizia">Inizia</a></nav>
+  <a class="btn" href="#inizia">Unisciti</a>
+</div></header>
+
+<section class="hero"><div class="w">
+  <div>
+    <h1>Trova il creator giusto per la tua prossima collaborazione.</h1>
+    <p>Profili professionali di creator, fotografi e videomaker, e annunci delle aziende che cercano collaboratori.</p>
+    <div class="stats"><div><b id="n-prof">–</b><span>profili</span></div><div><b id="n-ads">–</b><span>annunci aperti</span></div></div>
+  </div>
+  <img src="logo-mark.webp" width="230" height="230" alt="">
+</div></section>
+
+<main class="w">
+  <section class="view" id="v-creator">
+    <h2>Cerca creator e professionisti</h2>
+    <div class="bar">
+      <input id="q1" type="search" placeholder="Nome, città, parola chiave…" aria-label="Cerca profili">
+      <select id="role1" aria-label="Ruolo"></select>
+      <select id="sec1" aria-label="Settore"></select>
+    </div>
+    <div class="grid" id="profiles"><div class="empty">Caricamento…</div></div>
+  </section>
+
+  <section class="view" id="v-annunci">
+    <h2>Annunci di collaborazione</h2>
+    <div class="bar">
+      <input id="q2" type="search" placeholder="Azienda, città, parola chiave…" aria-label="Cerca annunci">
+      <select id="role2" aria-label="Cercano"></select>
+      <select id="sec2" aria-label="Settore"></select>
+    </div>
+    <div class="grid" id="ads"><div class="empty">Caricamento…</div></div>
+  </section>
+
+  <section class="view" id="v-inizia">
+    <h2>Unisciti a PONTE</h2>
+    <p class="note">Serve un account GitHub gratuito. Profili e annunci sono pubblici: non inserire dati che vuoi tenere privati.</p>
+    <div class="steps">
+      <div class="card"><span class="n">1</span><h3>Crea un account GitHub</h3><p>È gratis e ti serve per pubblicare e rispondere.</p><a class="ghost" href="https://github.com/signup" target="_blank" rel="noopener">Registrati su GitHub</a></div>
+      <div class="card"><span class="n">2</span><h3>Professionisti: crea il profilo</h3><p>Creator, fotografi, videomaker e altri professionisti: le aziende ti trovano nella ricerca.</p><a class="btn" id="go-profile" target="_blank" rel="noopener">Crea il profilo</a></div>
+      <div class="card"><span class="n">3</span><h3>Aziende: pubblica un annuncio</h3><p>Descrivi la collaborazione: i professionisti rispondono nei commenti e ricevi una notifica.</p><a class="btn" id="go-ad" target="_blank" rel="noopener">Pubblica un annuncio</a></div>
+    </div>
+  </section>
+  <p class="note" id="updated" style="margin-top:20px"></p>
+</main>
+
+<footer><div class="w">
+  <span class="lg"><img src="logo.webp" width="250" height="82" alt="PONTE – marketplace per collaborazioni tra aziende e creator"></span>
+  <span>Profili e annunci vengono da GitHub e si aggiornano entro pochi minuti.</span>
+</div></footer>
+
+<script>
+{
+const ROLES = ['Creator', 'Fotografo', 'Videomaker', 'Grafico', 'Copywriter', 'Social media manager', 'Altro'];
+const SECTORS = ['Moda', 'Beauty', 'Food', 'Tech', 'Viaggi', 'Fitness', 'Gaming', 'Musica', 'Altro'];
+const COL = ['#0a5fe0', '#e08a00', '#0b1d48', '#2f7d5b', '#6b3dbd', '#d6342a', '#0d7680', '#6b4b16', '#55607a'];
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const https = u => /^https:\/\/\S+$/.test(u || '') ? u : '';
+const ini = s => String(s || '?').trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
+const fmt = n => n >= 1000 ? (n / 1000).toLocaleString('it-IT', { maximumFractionDigits: 1 }) + 'k' : String(n);
+const has = (q, ...vals) => !q || vals.some(v => String(v || '').toLowerCase().includes(q.toLowerCase()));
+let D = { profiles: [], ads: [], repo: 'jhcreator27/ponte' };
+const form = t => `https://github.com/${D.repo}/issues/new?template=${t}`;
+
+for (const [id, list, all] of [['role1', ROLES, 'Tutti i ruoli'], ['role2', ROLES, 'Cercano qualsiasi ruolo'], ['sec1', SECTORS, 'Tutti i settori'], ['sec2', SECTORS, 'Tutti i settori']])
+  $(id).innerHTML = `<option value="">${all}</option>` + list.map(x => `<option>${x}</option>`).join('');
+
+function renderProfiles() {
+  const q = $('q1').value.trim(), r = $('role1').value, s = $('sec1').value;
+  const list = D.profiles.filter(p => (!r || p.role === r) && (!s || p.sector === s) && has(q, p.name, p.city, p.bio, p.role, p.sector))
+    .sort((a, b) => b.followers - a.followers);
+  $('profiles').innerHTML = list.length ? list.map(p => `<article class="card">
+    <div class="who"><span class="av" style="background:${COL[SECTORS.indexOf(p.sector)]}">${esc(ini(p.name))}</span><div>${esc(p.name)}<div class="note">${esc([p.role, p.city].filter(Boolean).join(' · '))}</div></div></div>
+    <p>${esc(p.bio)}</p>
+    <div class="row"><span class="tag">${esc(p.sector)}</span>${p.followers ? `<span class="tag">${fmt(p.followers)} follower</span>` : ''}</div>
+    ${p.contact ? `<span class="note">Contatto: ${https(p.contact) ? `<a href="${esc(p.contact)}" target="_blank" rel="noopener">${esc(p.contact)}</a>` : esc(p.contact)}</span>` : ''}
+    <div class="act">${https(p.social) ? `<a class="ghost" href="${esc(p.social)}" target="_blank" rel="noopener">Social</a>` : ''}<a class="btn" href="${esc(https(p.url))}" target="_blank" rel="noopener">Contatta</a></div>
+  </article>`).join('') : `<div class="empty">${q || r || s ? 'Nessun profilo con questi filtri.' : 'Ancora nessun profilo.'} <a href="${esc(form('profilo.yml'))}" target="_blank" rel="noopener">Crea il primo</a>.</div>`;
+}
+
+function renderAds() {
+  const q = $('q2').value.trim(), r = $('role2').value, s = $('sec2').value;
+  const list = D.ads.filter(a => (!r || a.looking === r) && (!s || a.sector === s) && has(q, a.title, a.company, a.city, a.description))
+    .sort((a, b) => String(b.created).localeCompare(String(a.created)));
+  $('ads').innerHTML = list.length ? list.map(a => `<article class="card">
+    <div class="who"><span class="av" style="background:${COL[SECTORS.indexOf(a.sector)]};border-radius:12px">${esc(ini(a.company))}</span>${esc(a.company)}</div>
+    <h3>${esc(a.title)}</h3><p>${esc(a.description)}</p>
+    <div class="row"><span class="tag">Cerca: ${esc(a.looking)}</span><span class="tag">${esc(a.sector)}</span><span class="tag">${esc(a.city)}</span></div>
+    <div class="row" style="justify-content:space-between">${a.budget ? `<span class="money">€ ${a.budget.toLocaleString('it-IT')}</span>` : '<span class="note">Budget da concordare</span>'}<span class="note">${a.comments} risposte</span></div>
+    <div class="act"><a class="btn" href="${esc(https(a.url))}" target="_blank" rel="noopener">Rispondi</a></div>
+  </article>`).join('') : `<div class="empty">${q || r || s ? 'Nessun annuncio con questi filtri.' : 'Ancora nessun annuncio.'} <a href="${esc(form('annuncio.yml'))}" target="_blank" rel="noopener">Pubblica il primo</a>.</div>`;
+}
+
+function route() {
+  const v = ['creator', 'annunci', 'inizia'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'creator';
+  document.querySelectorAll('.view').forEach(x => x.classList.toggle('on', x.id === 'v-' + v));
+  document.querySelectorAll('nav a').forEach(a => a.toggleAttribute('aria-current', a.getAttribute('href') === '#' + v));
+}
+
+['q1', 'role1', 'sec1'].forEach(id => $(id).addEventListener('input', renderProfiles));
+['q2', 'role2', 'sec2'].forEach(id => $(id).addEventListener('input', renderAds));
+addEventListener('hashchange', route);
+route();
+
+fetch('data.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : Promise.reject()).then(d => {
+  D = { ...D, ...d };
+  $('updated').textContent = 'Aggiornato ' + new Date(D.generated).toLocaleString('it-IT', { dateStyle: 'medium', timeStyle: 'short' }) + '.';
+}).catch(() => { $('updated').textContent = 'Dati non disponibili al momento.'; }).finally(() => {
+  $('n-prof').textContent = D.profiles.length; $('n-ads').textContent = D.ads.length;
+  $('go-profile').href = form('profilo.yml'); $('go-ad').href = form('annuncio.yml');
+  renderProfiles(); renderAds();
+});
+}
+</script>
+</body>
+</html>

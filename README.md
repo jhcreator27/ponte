@@ -1,41 +1,26 @@
 # PONTE
 
-Marketplace per collaborazioni tra aziende e creator, che funziona **solo con GitHub**:
+Mette in contatto aziende, creator e professionisti. Tre funzioni:
 
-- **Sito**: GitHub Pages → https://jhcreator27.github.io/ponte/
-- **Account**: l'account GitHub di ciascun utente.
-- **Database**: le issue di questo repository. Proposte, profili creator e candidature si inviano con i moduli in `.github/ISSUE_TEMPLATE`.
-- **Automazione**: GitHub Actions (`.github/workflows/deploy.yml`). Quando una issue cambia, controlla i dati e i limiti del piano, poi rigenera il sito in pochi minuti. Ogni notte toglie le proposte scadute.
+1. **Profili professionali**: creator, fotografi, videomaker e altri si iscrivono con un modulo.
+2. **Ricerca dei creator**: per nome, città, ruolo e settore.
+3. **Annunci di collaborazione**: le aziende pubblicano cosa cercano, i professionisti rispondono nei commenti.
 
-## Come funziona per gli utenti
-- **Aziende**: "Pubblica una proposta" apre il modulo su GitHub. Ogni candidatura arriva come notifica di GitHub e si risponde nei commenti. Per chiudere la proposta si chiude la issue.
-- **Creator**: creano il profilo con un modulo, poi "Candidati" apre il modulo di candidatura già compilato con il numero della proposta.
-- Tutto è **pubblico**: lo dicono anche il sito e i moduli.
-
-## Limiti dei piani (controllati in automatico)
-| | Gratis | A pagamento |
-|---|---|---|
-| Aziende | Starter: 1 proposta aperta | Business 10 · Agency illimitate |
-| Creator | Free: 5 candidature al mese | Premium e Pro Studio illimitate |
-
-Se un modulo è compilato male, l'automazione mette l'etichetta `da-correggere` e spiega cosa sistemare. Se si supera il limite, chiude la issue con un messaggio e il link ai piani.
+Funziona **solo con GitHub**: il sito è su GitHub Pages, ogni profilo e ogni annuncio è una issue di questo repository, e un'automazione rigenera il sito a ogni modifica.
 
 ## Messa online (una volta)
-1. **Repository pubblico**: *Settings → General → Change visibility → Public*. Serve per GitHub Pages con l'account gratuito e perché gli utenti possano aprire le issue.
-2. **Pages**: *Settings → Pages → Source*: **GitHub Actions**.
-3. **Avvio**: *Actions → Pubblica PONTE → Run workflow*. Il primo giro crea anche le etichette.
+1. Rendi il repository **pubblico**: *Settings → General → Change visibility*.
+2. *Settings → Pages → Source*: **GitHub Actions**.
+3. *Actions → Pubblica PONTE → Run workflow*.
+
+Il sito: https://jhcreator27.github.io/ponte/
 
 ## Gestione
-- **Piani, annunci, link di pagamento**: `data/impostazioni.json`. Vedi [PAGAMENTI.md](PAGAMENTI.md).
-- **Nascondere un contenuto**: chiudi la issue, oppure aggiungi l'etichetta `nascosto`.
-- **Bloccare un utente molesto**: *Settings → Moderation options → Blocked users*.
+- **Togliere** un profilo o un annuncio: chiudi la issue, oppure aggiungi l'etichetta `nascosto`.
+- **Utenti molesti**: *Settings → Moderation options → Blocked users*.
 
-## Sviluppo
-```bash
-npm install
-npm test     # prove di lettura dei moduli e limiti dei piani
-npm run dev
-```
-
-## Testi legali
-Termini, Privacy e Cookie sono testi provvisori: falli rivedere a un legale prima del lancio.
+## File
+- `site/index.html`: il sito (una sola pagina, senza dipendenze).
+- `.github/ISSUE_TEMPLATE/`: i moduli per profili e annunci.
+- `scripts/build.mjs`: legge le issue e scrive `site/data.json`.
+- `npm test`: prove della lettura dei moduli.

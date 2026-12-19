@@ -2,12 +2,5 @@
   "name": "ponte",
   "private": true,
   "type": "module",
-  "scripts": {
-    "dev": "vite",
-    "build": "vite build",
-    "test": "node --test test/*.test.mjs"
-  },
-  "devDependencies": {
-    "vite": "8.4.4"
-  }
+  "scripts": { "test": "node --test test/*.test.mjs" }
 }

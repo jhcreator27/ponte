@@ -1,0 +1,50 @@
+name: Pubblica un annuncio di collaborazione
+description: Per aziende che cercano creator e professionisti
+title: "Annuncio: "
+labels: [annuncio]
+body:
+  - type: markdown
+    attributes:
+      value: "L'annuncio compare su PONTE entro pochi minuti ed è **pubblico**. I professionisti rispondono nei commenti qui sotto. Per chiuderlo, chiudi questa issue."
+  - type: input
+    id: azienda
+    attributes: { label: Nome azienda }
+    validations: { required: true }
+  - type: dropdown
+    id: cerco
+    attributes:
+      label: Cerco
+      options:
+        - Creator
+        - Fotografo
+        - Videomaker
+        - Grafico
+        - Copywriter
+        - Social media manager
+        - Altro
+    validations: { required: true }
+  - type: dropdown
+    id: settore
+    attributes:
+      label: Settore
+      options:
+        - Moda
+        - Beauty
+        - Food
+        - Tech
+        - Viaggi
+        - Fitness
+        - Gaming
+        - Musica
+        - Altro
+    validations: { required: true }
+  - type: input
+    id: budget
+    attributes: { label: Budget in euro (facoltativo), placeholder: "1500" }
+  - type: input
+    id: citta
+    attributes: { label: Città, placeholder: Remoto }
+  - type: textarea
+    id: descrizione
+    attributes: { label: Descrizione della collaborazione, description: "Cosa serve, tempi, tono" }
+    validations: { required: true }

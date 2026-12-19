@@ -1,0 +1,56 @@
+name: Crea il tuo profilo professionale
+description: Creator, fotografi, videomaker e altri professionisti
+title: "Profilo: "
+labels: [profilo]
+body:
+  - type: markdown
+    attributes:
+      value: "Il profilo compare su PONTE entro pochi minuti ed è **pubblico**. Per modificarlo modifica questa issue, per toglierlo chiudila."
+  - type: input
+    id: nome
+    attributes: { label: Nome }
+    validations: { required: true }
+  - type: dropdown
+    id: ruolo
+    attributes:
+      label: Ruolo
+      options:
+        - Creator
+        - Fotografo
+        - Videomaker
+        - Grafico
+        - Copywriter
+        - Social media manager
+        - Altro
+    validations: { required: true }
+  - type: dropdown
+    id: settore
+    attributes:
+      label: Settore
+      options:
+        - Moda
+        - Beauty
+        - Food
+        - Tech
+        - Viaggi
+        - Fitness
+        - Gaming
+        - Musica
+        - Altro
+    validations: { required: true }
+  - type: input
+    id: social
+    attributes: { label: Profilo social principale, description: "Link completo, es. https://instagram.com/iltuonome" }
+  - type: input
+    id: follower
+    attributes: { label: Follower (facoltativo), placeholder: "25000" }
+  - type: input
+    id: citta
+    attributes: { label: Città }
+  - type: textarea
+    id: bio
+    attributes: { label: Chi sei e cosa offri, description: "Massimo 400 caratteri" }
+    validations: { required: true }
+  - type: input
+    id: contatto
+    attributes: { label: Contatto (facoltativo), description: "Email o link. Attenzione: è pubblico." }
