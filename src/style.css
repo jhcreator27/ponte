@@ -98,3 +98,7 @@ dialog::backdrop{background:#07122bb3}
 .dlg{padding:22px;display:grid;gap:12px}
 .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:12px;font-weight:700;opacity:0;transition:.25s;pointer-events:none;z-index:9;max-width:90vw}
 .toast.on{opacity:1}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px}
+.steps .box{display:flex;flex-direction:column;gap:10px}.steps p{margin:0;color:var(--mute)}.steps .btn{margin-top:auto;align-self:start}
+.n{width:36px;height:36px;border-radius:50%;background:var(--or);color:#1a0d00;display:grid;place-items:center;font-weight:800}
+.updated{font-size:13px;color:var(--mute);margin-top:18px}

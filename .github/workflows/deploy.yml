@@ -1,80 +1,41 @@
-# Ad ogni push su main: prova il codice, aggiorna database e funzioni su Supabase, pubblica il sito su GitHub Pages.
+# PONTE usa le issue del repository come database.
+# Ogni volta che una issue cambia: controlla dati e limiti del piano, rigenera data.json e ripubblica il sito su GitHub Pages.
 name: Pubblica PONTE
 
 on:
   push:
     branches: [main]
+  issues:
+    types: [opened, edited, closed, reopened, labeled, unlabeled, deleted]
+  schedule:
+    - cron: "17 3 * * *" # ogni notte: toglie le proposte scadute
   workflow_dispatch:
 
 permissions:
   contents: read
+  issues: write
   pages: write
   id-token: write
 
-concurrency:
-  group: pages
-  cancel-in-progress: false
-
 jobs:
-  test:
+  modera:
+    if: github.event_name == 'issues' && (github.event.action == 'opened' || github.event.action == 'edited')
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm }
-      - run: npm ci
-      - run: npm test
-
-  supabase:
-    needs: test
-    runs-on: ubuntu-latest
-    env:
-      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
-      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
-      PROJECT_REF: ${{ vars.SUPABASE_PROJECT_REF }}
-    steps:
-      - uses: actions/checkout@v4
-      - name: Controlla la configurazione
-        id: cfg
-        run: |
-          if [ -z "$SUPABASE_ACCESS_TOKEN" ] || [ -z "$SUPABASE_DB_PASSWORD" ] || [ -z "$PROJECT_REF" ]; then
-            echo "::warning::Supabase non configurato: aggiungi SUPABASE_ACCESS_TOKEN, SUPABASE_DB_PASSWORD (secrets) e SUPABASE_PROJECT_REF (variabile). Vedi README."
-            echo "ok=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "ok=true" >> "$GITHUB_OUTPUT"
-          fi
-      - uses: supabase/setup-cli@v1
-        if: steps.cfg.outputs.ok == 'true'
-        with: { version: latest }
-      - name: Aggiorna il database
-        if: steps.cfg.outputs.ok == 'true'
-        run: |
-          supabase link --project-ref "$PROJECT_REF" -p "$SUPABASE_DB_PASSWORD"
-          supabase db push -p "$SUPABASE_DB_PASSWORD"
-      - name: Imposta i segreti delle funzioni
-        if: steps.cfg.outputs.ok == 'true'
+        with: { node-version: 22 }
+      - run: node scripts/moderate.mjs
         env:
-          STRIPE_SECRET_KEY: ${{ secrets.STRIPE_SECRET_KEY }}
-          STRIPE_WEBHOOK_SECRET: ${{ secrets.STRIPE_WEBHOOK_SECRET }}
-          STRIPE_PRICES: ${{ vars.STRIPE_PRICES }}
-        run: |
-          site="https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}"
-          args=("SITE_URL=$site")
-          [ -n "$STRIPE_SECRET_KEY" ] && args+=("STRIPE_SECRET_KEY=$STRIPE_SECRET_KEY")
-          [ -n "$STRIPE_WEBHOOK_SECRET" ] && args+=("STRIPE_WEBHOOK_SECRET=$STRIPE_WEBHOOK_SECRET")
-          # STRIPE_PRICES: una riga per prezzo, es. STRIPE_PRICE_BUSINESS_M=price_123
-          while IFS= read -r line; do line="$(echo "$line" | tr -d '[:space:]')"; [ -n "$line" ] && args+=("$line"); done <<< "$STRIPE_PRICES"
-          supabase secrets set --project-ref "$PROJECT_REF" "${args[@]}"
-      - name: Pubblica le funzioni
-        if: steps.cfg.outputs.ok == 'true'
-        run: |
-          supabase functions deploy checkout --project-ref "$PROJECT_REF"
-          supabase functions deploy portal --project-ref "$PROJECT_REF"
-          supabase functions deploy stripe-webhook --project-ref "$PROJECT_REF" --no-verify-jwt
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-  pages:
-    needs: supabase
+  pubblica:
+    needs: modera
+    if: always() && needs.modera.result != 'failure'
     runs-on: ubuntu-latest
+    concurrency:
+      group: pages
+      cancel-in-progress: true
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
@@ -83,12 +44,14 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm }
       - run: npm ci
+      - run: npm test
+      - run: node scripts/labels.mjs && node scripts/build-data.mjs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - run: npm run build
         env:
           VITE_BASE: /${{ github.event.repository.name }}/
-          VITE_SUPABASE_URL: ${{ vars.SUPABASE_URL }}
-          VITE_SUPABASE_ANON_KEY: ${{ vars.SUPABASE_ANON_KEY }}
-          VITE_PAYMENTS: ${{ secrets.STRIPE_SECRET_KEY != '' && 'on' || 'off' }}
+          VITE_REPO: ${{ github.repository }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with: { path: dist }

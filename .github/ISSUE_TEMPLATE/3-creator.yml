@@ -1,0 +1,60 @@
+name: Profilo creator
+description: Crea il tuo profilo per farti trovare dalle aziende
+title: "Creator: "
+labels: [creator]
+body:
+  - type: markdown
+    attributes:
+      value: "Il profilo compare su PONTE entro pochi minuti. Per modificarlo, modifica questa issue; per toglierlo, chiudila."
+  - type: input
+    id: nome
+    attributes: { label: Nome }
+    validations: { required: true }
+  - type: input
+    id: handle
+    attributes: { label: Handle principale, placeholder: "@iltuonome" }
+    validations: { required: true }
+  - type: dropdown
+    id: categoria
+    attributes:
+      label: Categoria
+      options:
+        - Moda
+        - Beauty
+        - Food
+        - Tech
+        - Viaggi
+        - Fitness
+        - Gaming
+        - Musica
+    validations: { required: true }
+  - type: dropdown
+    id: piattaforma
+    attributes:
+      label: Piattaforma
+      options:
+        - Instagram
+        - TikTok
+        - YouTube
+        - Twitch
+    validations: { required: true }
+  - type: input
+    id: follower
+    attributes: { label: Follower, placeholder: "25000" }
+    validations: { required: true }
+  - type: input
+    id: engagement
+    attributes: { label: Engagement in percentuale, placeholder: "4.5" }
+  - type: input
+    id: prezzo
+    attributes: { label: Prezzo da (euro a contenuto), placeholder: "300" }
+  - type: input
+    id: citta
+    attributes: { label: Città }
+  - type: textarea
+    id: bio
+    attributes: { label: Bio, description: "Massimo 300 caratteri" }
+    validations: { required: true }
+  - type: input
+    id: contatto
+    attributes: { label: Contatto (facoltativo), description: "Email o link. Attenzione: è pubblico." }

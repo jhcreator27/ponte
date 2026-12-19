@@ -1,0 +1,58 @@
+name: Pubblica una proposta (aziende)
+description: Pubblica una proposta di collaborazione per la tua campagna
+title: "Proposta: "
+labels: [proposta]
+body:
+  - type: markdown
+    attributes:
+      value: "La proposta comparirà su PONTE entro pochi minuti. I creator si candidano qui sotto con un commento collegato. Per chiuderla, chiudi questa issue."
+  - type: input
+    id: azienda
+    attributes: { label: Nome azienda }
+    validations: { required: true }
+  - type: dropdown
+    id: categoria
+    attributes:
+      label: Categoria
+      options:
+        - Moda
+        - Beauty
+        - Food
+        - Tech
+        - Viaggi
+        - Fitness
+        - Gaming
+        - Musica
+    validations: { required: true }
+  - type: dropdown
+    id: piattaforma
+    attributes:
+      label: Piattaforma
+      options:
+        - Instagram
+        - TikTok
+        - YouTube
+        - Twitch
+    validations: { required: true }
+  - type: input
+    id: budget
+    attributes: { label: Budget in euro, description: "Solo il numero, minimo 50", placeholder: "1500" }
+    validations: { required: true }
+  - type: input
+    id: scadenza
+    attributes: { label: Scadenza candidature, description: "Formato AAAA-MM-GG", placeholder: "2027-01-31" }
+    validations: { required: true }
+  - type: input
+    id: citta
+    attributes: { label: Città, placeholder: Remoto }
+  - type: textarea
+    id: descrizione
+    attributes: { label: Cosa chiedi ai creator, description: "Contenuti richiesti, tono, tempi di consegna" }
+    validations: { required: true }
+  - type: checkboxes
+    id: termini
+    attributes:
+      label: Termini
+      options:
+        - label: Accetto i Termini di servizio di PONTE e confermo che la proposta è reale
+          required: true
