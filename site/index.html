@@ -75,6 +75,16 @@ textarea{font:inherit;font-size:16px;background:var(--card);color:var(--ink);bor
 .big{min-height:52px;font-size:17px}
 .disclose{margin:0;border-top:1px solid var(--line);padding-top:12px}
 @media(max-width:820px){.join{grid-template-columns:1fr}.fields{grid-template-columns:1fr}}
+.acct{display:flex;gap:10px;align-items:center}.acct img{width:36px;height:36px;border-radius:50%}
+.acct .ghost{color:#fff;min-height:40px}
+.signin{display:flex;flex-direction:column;gap:12px;align-items:flex-start;padding:8px 0}
+.signin h3{font-size:24px}
+.gbtn{display:inline-flex;align-items:center;gap:12px;min-height:52px;padding:0 22px;border-radius:12px;border:1.5px solid #dadce0;background:#fff;color:#1f1f1f;font:inherit;font-weight:700;font-size:16px;cursor:pointer}
+.gbtn:hover{box-shadow:0 2px 8px #0002}
+.mine{border-top:1px solid var(--line);margin-top:6px;padding-top:12px;display:grid;gap:8px}
+.mine .li{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap}
+.warn{background:#fff3cd;color:#664d03;padding:10px 14px;border-radius:12px;font-weight:600}
+.pic{width:44px;height:44px;border-radius:50%;object-fit:cover;flex:none}
 footer{background:var(--blue);color:#cfdbff;padding:22px 0;font-size:14px}
 footer .w{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
 footer .lg{background:#fff;border-radius:14px;padding:8px 14px}footer .lg img{display:block;max-width:100%;height:auto}
@@ -84,7 +94,7 @@ footer .lg{background:#fff;border-radius:14px;padding:8px 14px}footer .lg img{di
 <header><div class="w">
   <a class="logo" href="#creator"><img src="logo-mark.webp" width="40" height="40" alt="">PONTE</a>
   <nav aria-label="Sezioni"><a href="#creator">Cerca creator</a><a href="#annunci">Annunci</a><a href="#inizia">Inizia</a></nav>
-  <a class="btn" href="#inizia">Unisciti</a>
+  <div class="acct" id="acct"><a class="btn" href="#inizia">Unisciti</a></div>
 </div></header>
 
 <section class="hero"><div class="w">
@@ -123,9 +133,17 @@ footer .lg{background:#fff;border-radius:14px;padding:8px 14px}footer .lg img{di
         <img src="logo-mark.webp" width="96" height="96" alt="">
         <h2>Unisciti a PONTE</h2>
         <p>Fatti trovare dalle aziende o trova il professionista giusto per la tua campagna.</p>
-        <ol class="flow"><li><b>Compila</b> il modulo</li><li><b>Conferma</b> la pubblicazione</li><li><b>Sei online</b> in pochi minuti</li></ol>
+        <ol class="flow"><li><b>Accedi</b> con Google</li><li><b>Compila</b> profilo o annuncio</li><li><b>Sei online</b> subito</li></ol>
       </div>
       <div class="join-main">
+        <div class="signin" id="signin">
+          <h3>Accedi per iniziare</h3>
+          <p class="note">Un clic, senza nuove password.</p>
+          <button class="gbtn" id="g-in" type="button"><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2c-2 1.5-4.5 2.4-7.2 2.4-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>Continua con Google</button>
+          <span class="err" id="g-err" role="alert"></span>
+        </div>
+
+        <div id="member" hidden>
         <div class="seg" role="tablist" aria-label="Tipo di iscrizione">
           <button role="tab" id="t-prof" aria-selected="true" aria-controls="f-prof">Sono un professionista</button>
           <button role="tab" id="t-ad" aria-selected="false" aria-controls="f-ad">Sono un’azienda</button>
@@ -141,10 +159,10 @@ footer .lg{background:#fff;border-radius:14px;padding:8px 14px}footer .lg img{di
             <label>Profilo social principale<input id="pf-social" type="url" placeholder="https://instagram.com/iltuonome"></label>
             <label>Follower<input id="pf-follower" inputmode="numeric" placeholder="25000"></label>
             <label class="full">Chi sei e cosa offri<textarea id="pf-bio" rows="4" maxlength="400" required></textarea><span class="note"><span id="pf-count">0</span>/400</span></label>
-            <label class="full">Contatto<input id="pf-contatto" maxlength="120" placeholder="Email o link al portfolio"></label>
+            <label class="full">Contatto per le aziende<input id="pf-contatto" maxlength="120" placeholder="Email o link al portfolio"></label>
           </div>
           <span class="err" id="pf-err" role="alert"></span>
-          <button class="btn big">Continua e pubblica il profilo</button>
+          <div class="row"><button class="btn big" id="pf-save">Pubblica il profilo</button><button class="ghost" type="button" id="pf-del" hidden>Elimina profilo</button></div>
         </form>
 
         <form class="pform" id="f-ad" novalidate hidden>
@@ -155,118 +173,34 @@ footer .lg{background:#fff;border-radius:14px;padding:8px 14px}footer .lg img{di
             <label>Cerchi<select id="ad-cerco"></select></label>
             <label>Settore<select id="ad-settore"></select></label>
             <label>Budget in euro<input id="ad-budget" inputmode="numeric" placeholder="Da concordare"></label>
-            <label class="full">Città<input id="ad-citta" maxlength="40" placeholder="Remoto"></label>
+            <label>Città<input id="ad-citta" maxlength="40" placeholder="Remoto"></label>
+            <label>Contatto per le risposte<input id="ad-contatto" maxlength="120" placeholder="Email o link" required></label>
             <label class="full">Descrizione della collaborazione<textarea id="ad-descrizione" rows="5" maxlength="1000" placeholder="Cosa serve, tempi, tono" required></textarea></label>
           </div>
           <span class="err" id="ad-err" role="alert"></span>
-          <button class="btn big">Continua e pubblica l’annuncio</button>
+          <button class="btn big">Pubblica l’annuncio</button>
+          <div id="my-ads"></div>
         </form>
+        </div>
 
-        <p class="note disclose">Profili e annunci sono pubblici. La conferma avviene con un account GitHub gratuito, che puoi creare al momento: i dati del modulo arrivano già compilati.</p>
+        <p class="note disclose">Profili e annunci sono visibili a tutti i visitatori di PONTE, contatto compreso. Puoi modificarli o eliminarli quando vuoi.</p>
       </div>
     </div>
   </section>
-  <p class="note" id="updated" style="margin-top:20px"></p>
+  <section class="view" id="v-privacy" style="max-width:720px">
+    <h2>Privacy</h2>
+    <p class="warn">Testo provvisorio da far rivedere a un legale prima del lancio.</p>
+    <p>Titolare: Julian Haramis (completare con i dati di contatto).</p>
+    <p>Accedi con il tuo account Google: PONTE riceve nome, email e foto del profilo Google. L’email non viene mostrata. Nome, foto e quanto scrivi in profilo e annunci, contatto compreso, sono visibili a tutti i visitatori.</p>
+    <p>I dati sono conservati su Firebase (Google). Puoi modificarli o eliminarli in qualsiasi momento dalla sezione Unisciti. Il sito usa solo la memoria tecnica del browser necessaria a tenerti collegato.</p>
+  </section>
 </main>
 
 <footer><div class="w">
   <span class="lg"><img src="logo.webp" width="250" height="82" alt="PONTE – marketplace per collaborazioni tra aziende e creator"></span>
-  <span>Profili e annunci si aggiornano entro pochi minuti.</span>
+  <span><a href="#privacy">Privacy</a></span>
 </div></footer>
 
-<script>
-{
-const ROLES = ['Creator', 'Fotografo', 'Videomaker', 'Grafico', 'Copywriter', 'Social media manager', 'Altro'];
-const SECTORS = ['Moda', 'Beauty', 'Food', 'Tech', 'Viaggi', 'Fitness', 'Gaming', 'Musica', 'Altro'];
-const COL = ['#0a5fe0', '#e08a00', '#0b1d48', '#2f7d5b', '#6b3dbd', '#d6342a', '#0d7680', '#6b4b16', '#55607a'];
-const $ = id => document.getElementById(id);
-const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const https = u => /^https:\/\/\S+$/.test(u || '') ? u : '';
-const ini = s => String(s || '?').trim().split(/\s+/).map(w => w[0]).slice(0, 2).join('').toUpperCase();
-const fmt = n => n >= 1000 ? (n / 1000).toLocaleString('it-IT', { maximumFractionDigits: 1 }) + 'k' : String(n);
-const has = (q, ...vals) => !q || vals.some(v => String(v || '').toLowerCase().includes(q.toLowerCase()));
-let D = { profiles: [], ads: [], repo: 'jhcreator27/ponte' };
-
-for (const [id, list, all] of [['role1', ROLES, 'Tutti i ruoli'], ['role2', ROLES, 'Cercano qualsiasi ruolo'], ['sec1', SECTORS, 'Tutti i settori'], ['sec2', SECTORS, 'Tutti i settori']])
-  $(id).innerHTML = `<option value="">${all}</option>` + list.map(x => `<option>${x}</option>`).join('');
-
-function renderProfiles() {
-  const q = $('q1').value.trim(), r = $('role1').value, s = $('sec1').value;
-  const list = D.profiles.filter(p => (!r || p.role === r) && (!s || p.sector === s) && has(q, p.name, p.city, p.bio, p.role, p.sector))
-    .sort((a, b) => b.followers - a.followers);
-  $('profiles').innerHTML = list.length ? list.map(p => `<article class="card">
-    <div class="who"><span class="av" style="background:${COL[SECTORS.indexOf(p.sector)]}">${esc(ini(p.name))}</span><div>${esc(p.name)}<div class="note">${esc([p.role, p.city].filter(Boolean).join(' · '))}</div></div></div>
-    <p>${esc(p.bio)}</p>
-    <div class="row"><span class="tag">${esc(p.sector)}</span>${p.followers ? `<span class="tag">${fmt(p.followers)} follower</span>` : ''}</div>
-    ${p.contact ? `<span class="note">Contatto: ${https(p.contact) ? `<a href="${esc(p.contact)}" target="_blank" rel="noopener">${esc(p.contact)}</a>` : esc(p.contact)}</span>` : ''}
-    <div class="act">${https(p.social) ? `<a class="ghost" href="${esc(p.social)}" target="_blank" rel="noopener">Social</a>` : ''}<a class="btn" href="${esc(https(p.url))}" target="_blank" rel="noopener">Contatta</a></div>
-  </article>`).join('') : `<div class="empty">${q || r || s ? 'Nessun profilo con questi filtri.' : 'Ancora nessun profilo.'} <a href="#inizia">Crea il primo</a>.</div>`;
-}
-
-function renderAds() {
-  const q = $('q2').value.trim(), r = $('role2').value, s = $('sec2').value;
-  const list = D.ads.filter(a => (!r || a.looking === r) && (!s || a.sector === s) && has(q, a.title, a.company, a.city, a.description))
-    .sort((a, b) => String(b.created).localeCompare(String(a.created)));
-  $('ads').innerHTML = list.length ? list.map(a => `<article class="card">
-    <div class="who"><span class="av" style="background:${COL[SECTORS.indexOf(a.sector)]};border-radius:12px">${esc(ini(a.company))}</span>${esc(a.company)}</div>
-    <h3>${esc(a.title)}</h3><p>${esc(a.description)}</p>
-    <div class="row"><span class="tag">Cerca: ${esc(a.looking)}</span><span class="tag">${esc(a.sector)}</span><span class="tag">${esc(a.city)}</span></div>
-    <div class="row" style="justify-content:space-between">${a.budget ? `<span class="money">€ ${a.budget.toLocaleString('it-IT')}</span>` : '<span class="note">Budget da concordare</span>'}<span class="note">${a.comments} risposte</span></div>
-    <div class="act"><a class="btn" href="${esc(https(a.url))}" target="_blank" rel="noopener">Rispondi</a></div>
-  </article>`).join('') : `<div class="empty">${q || r || s ? 'Nessun annuncio con questi filtri.' : 'Ancora nessun annuncio.'} <a href="#inizia" data-tab="ad">Pubblica il primo</a>.</div>`;
-}
-
-function route() {
-  const v = ['creator', 'annunci', 'inizia'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'creator';
-  document.querySelectorAll('.view').forEach(x => x.classList.toggle('on', x.id === 'v-' + v));
-  document.querySelectorAll('nav a').forEach(a => a.toggleAttribute('aria-current', a.getAttribute('href') === '#' + v));
-}
-
-['q1', 'role1', 'sec1'].forEach(id => $(id).addEventListener('input', renderProfiles));
-['q2', 'role2', 'sec2'].forEach(id => $(id).addEventListener('input', renderAds));
-
-// Iscrizione: il modulo del sito apre la pagina di conferma con i campi già compilati
-const fill = (id, list) => $(id).innerHTML = list.map(x => `<option>${x}</option>`).join('');
-fill('pf-ruolo', ROLES); fill('pf-settore', SECTORS); fill('ad-cerco', ROLES); fill('ad-settore', SECTORS);
-const tab = which => {
-  $('t-prof').setAttribute('aria-selected', which === 'prof'); $('t-ad').setAttribute('aria-selected', which === 'ad');
-  $('f-prof').hidden = which !== 'prof'; $('f-ad').hidden = which !== 'ad';
-};
-$('t-prof').onclick = () => tab('prof'); $('t-ad').onclick = () => tab('ad');
-$('pf-bio').addEventListener('input', () => $('pf-count').textContent = $('pf-bio').value.length);
-const val = id => $(id).value.trim();
-const publish = (template, title, fields) => {
-  const url = `https://github.com/${D.repo}/issues/new?` + new URLSearchParams({ template, title, ...fields });
-  window.open(url, '_blank', 'noopener') || (location.href = url);
-};
-$('f-prof').onsubmit = e => {
-  e.preventDefault();
-  const social = val('pf-social');
-  const err = !val('pf-nome') ? 'Inserisci il tuo nome' : !val('pf-bio') ? 'Racconta chi sei e cosa offri'
-    : social && !/^https:\/\/\S+$/.test(social) ? 'Il link social deve iniziare con https://'
-    : val('pf-follower') && !/^[\d.\s]+$/.test(val('pf-follower')) ? 'I follower devono essere un numero' : '';
-  $('pf-err').textContent = err; if (err) return;
-  publish('profilo.yml', 'Profilo: ' + val('pf-nome'), { nome: val('pf-nome'), ruolo: $('pf-ruolo').value, settore: $('pf-settore').value, social, follower: val('pf-follower'), citta: val('pf-citta'), bio: val('pf-bio'), contatto: val('pf-contatto') });
-};
-$('f-ad').onsubmit = e => {
-  e.preventDefault();
-  const err = !val('ad-titolo') ? 'Dai un titolo all’annuncio' : !val('ad-azienda') ? 'Inserisci il nome dell’azienda' : !val('ad-descrizione') ? 'Descrivi la collaborazione'
-    : val('ad-budget') && !/^[\d.\s€]+$/.test(val('ad-budget')) ? 'Il budget deve essere un numero' : '';
-  $('ad-err').textContent = err; if (err) return;
-  publish('annuncio.yml', 'Annuncio: ' + val('ad-titolo'), { azienda: val('ad-azienda'), cerco: $('ad-cerco').value, settore: $('ad-settore').value, budget: val('ad-budget'), citta: val('ad-citta'), descrizione: val('ad-descrizione') });
-};
-document.addEventListener('click', e => { if (e.target.closest('[data-tab=ad]')) tab('ad'); });
-addEventListener('hashchange', route);
-route();
-
-fetch('data.json', { cache: 'no-store' }).then(r => r.ok ? r.json() : Promise.reject()).then(d => {
-  D = { ...D, ...d };
-  $('updated').textContent = 'Aggiornato ' + new Date(D.generated).toLocaleString('it-IT', { dateStyle: 'medium', timeStyle: 'short' }) + '.';
-}).catch(() => { $('updated').textContent = 'Dati non disponibili al momento.'; }).finally(() => {
-  $('n-prof').textContent = D.profiles.length; $('n-ads').textContent = D.ads.length;
-  renderProfiles(); renderAds();
-});
-}
-</script>
+<script type="module" src="app.js"></script>
 </body>
 </html>

@@ -1,0 +1,44 @@
+// Regole di accesso del database PONTE (Firestore). Incollale in Firebase → Firestore Database → Regole.
+// Tutti leggono profili e annunci visibili; ognuno scrive solo i propri. Il campo "hidden" lo cambia solo
+// l'amministratore dalla console di Firebase (per nascondere contenuti segnalati).
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function txt(v, max) { return v is string && v.size() <= max; }
+    function need(v, max) { return txt(v, max) && v.trim().size() > 0; }
+    function link(v) { return v == '' || (txt(v, 300) && v.matches('https://[^ ]+')); }
+    function roles() { return ['Creator', 'Fotografo', 'Videomaker', 'Grafico', 'Copywriter', 'Social media manager', 'Altro']; }
+    function sectors() { return ['Moda', 'Beauty', 'Food', 'Tech', 'Viaggi', 'Fitness', 'Gaming', 'Musica', 'Altro']; }
+    function count(v, max) { return v is int && v >= 0 && v <= max; }
+
+    function profileOk(d) {
+      return d.keys().hasOnly(['name', 'role', 'sector', 'city', 'social', 'followers', 'bio', 'contact', 'photo', 'hidden', 'updated'])
+        && need(d.name, 60) && d.role in roles() && d.sector in sectors() && txt(d.city, 40)
+        && link(d.social) && count(d.followers, 1000000000) && need(d.bio, 400) && need(d.contact, 120)
+        && link(d.photo) && d.hidden is bool && d.updated == request.time;
+    }
+    function adOk(d) {
+      return d.keys().hasOnly(['owner', 'title', 'company', 'looking', 'sector', 'budget', 'city', 'description', 'contact', 'open', 'hidden', 'created'])
+        && d.owner == request.auth.uid && need(d.title, 80) && need(d.company, 60) && d.looking in roles() && d.sector in sectors()
+        && count(d.budget, 1000000) && txt(d.city, 40) && need(d.description, 1000) && need(d.contact, 120)
+        && d.open is bool && d.hidden is bool && d.created is timestamp;
+    }
+
+    match /profiles/{uid} {
+      allow read: if resource.data.hidden == false || (signedIn() && request.auth.uid == uid);
+      allow create: if signedIn() && request.auth.uid == uid && profileOk(request.resource.data) && request.resource.data.hidden == false;
+      allow update: if signedIn() && request.auth.uid == uid && profileOk(request.resource.data) && request.resource.data.hidden == resource.data.hidden;
+      allow delete: if signedIn() && request.auth.uid == uid;
+    }
+
+    match /ads/{id} {
+      allow read: if resource.data.hidden == false || (signedIn() && resource.data.owner == request.auth.uid);
+      allow create: if signedIn() && adOk(request.resource.data) && request.resource.data.hidden == false
+        && request.resource.data.open == true && request.resource.data.created == request.time;
+      allow update: if signedIn() && resource.data.owner == request.auth.uid && adOk(request.resource.data)
+        && request.resource.data.hidden == resource.data.hidden && request.resource.data.created == resource.data.created;
+      allow delete: if signedIn() && resource.data.owner == request.auth.uid;
+    }
+  }
+}

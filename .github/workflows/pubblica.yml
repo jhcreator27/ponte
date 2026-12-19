@@ -1,18 +1,13 @@
-# Quando un profilo o un annuncio cambia (sono issue del repository), rigenera i dati e ripubblica il sito su GitHub Pages.
+# Pubblica la cartella site/ su GitHub Pages a ogni modifica di main.
 name: Pubblica PONTE
 
 on:
   push:
     branches: [main]
-  issues:
-    types: [opened, edited, closed, reopened, labeled, unlabeled, deleted]
-  issue_comment:
-    types: [created, deleted]
   workflow_dispatch:
 
 permissions:
   contents: read
-  issues: write
   pages: write
   id-token: write
 
@@ -28,12 +23,6 @@ jobs:
       url: ${{ steps.deploy.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22 }
-      - run: npm test
-      - run: node scripts/build.mjs
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with: { path: site }

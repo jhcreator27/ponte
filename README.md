@@ -1,26 +1,33 @@
 # PONTE
 
-Mette in contatto aziende, creator e professionisti. Tre funzioni:
+Mette in contatto aziende, creator e professionisti:
 
-1. **Profili professionali**: creator, fotografi, videomaker e altri si iscrivono con un modulo.
+1. **Profili professionali**: ci si iscrive con **Continua con Google** e si compila il profilo.
 2. **Ricerca dei creator**: per nome, città, ruolo e settore.
-3. **Annunci di collaborazione**: le aziende pubblicano cosa cercano, i professionisti rispondono nei commenti.
+3. **Annunci di collaborazione**: le aziende pubblicano cosa cercano e ricevono le risposte al contatto indicato.
 
-Funziona **solo con GitHub**: il sito è su GitHub Pages, ogni profilo e ogni annuncio è una issue di questo repository, e un'automazione rigenera il sito a ogni modifica.
+**Dove gira:** il sito è su GitHub Pages (cartella `site/`), accesso e dati su **Firebase** (Google), piano gratuito.
 
 ## Messa online (una volta)
-1. Rendi il repository **pubblico**: *Settings → General → Change visibility*.
+
+### Firebase
+1. Vai su https://console.firebase.google.com → **Aggiungi progetto** (Google Analytics non serve).
+2. **Authentication → Inizia → Metodo di accesso → Google → Attiva**.
+3. **Authentication → Impostazioni → Domini autorizzati → Aggiungi dominio**: `jhcreator27.github.io`.
+4. **Firestore Database → Crea database** (posizione Europa, modalità produzione).
+5. **Firestore Database → Regole**: incolla il contenuto di `firestore.rules` e premi **Pubblica**.
+6. **Impostazioni progetto → Le tue app → icona web `</>`**: registra l'app e copia i valori `apiKey`, `authDomain`, `projectId`, `appId` in `site/firebase-config.js`.
+
+### GitHub
+1. Repository **pubblico**: *Settings → General → Change visibility* (serve per Pages con l'account gratuito).
 2. *Settings → Pages → Source*: **GitHub Actions**.
-3. *Actions → Pubblica PONTE → Run workflow*.
+3. Ogni modifica su `main` ripubblica il sito; la prima volta: *Actions → Pubblica PONTE → Run workflow*.
 
 Il sito: https://jhcreator27.github.io/ponte/
 
 ## Gestione
-- **Togliere** un profilo o un annuncio: chiudi la issue, oppure aggiungi l'etichetta `nascosto`.
-- **Utenti molesti**: *Settings → Moderation options → Blocked users*.
+- **Nascondere** un profilo o un annuncio: Firebase → Firestore Database → apri il documento → imposta `hidden` a `true`.
+- Ognuno può modificare o eliminare il proprio profilo e i propri annunci dalla sezione **Unisciti**.
 
-## File
-- `site/index.html`: il sito (una sola pagina, senza dipendenze).
-- `.github/ISSUE_TEMPLATE/`: i moduli per profili e annunci.
-- `scripts/build.mjs`: legge le issue e scrive `site/data.json`.
-- `npm test`: prove della lettura dei moduli.
+## Testo della privacy
+È provvisorio: fallo rivedere a un legale e completa i dati del titolare prima del lancio.
