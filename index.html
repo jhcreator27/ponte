@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PONTE – marketplace per collaborazioni tra aziende e creator</title>
+<meta name="description" content="PONTE è il marketplace dove le aziende pubblicano proposte di collaborazione e trovano creator e professionisti per le loro campagne pubblicitarie.">
+<link rel="icon" href="/logo-mark.webp">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/src/style.css">
+</head>
+<body>
+<header><div class="w">
+  <a class="logo" href="#proposte"><img src="/logo-mark.webp" width="40" height="40" alt="">PONTE</a>
+  <nav aria-label="Sezioni">
+    <a href="#proposte">Proposte</a><a href="#creator">Creator</a><a href="#pubblica" id="nav-pub" hidden>Pubblica</a><a href="#attivita" id="nav-act" hidden>Le mie attività</a><a href="#messaggi" id="nav-msg" hidden>Messaggi</a><a href="#piani">Piani</a><a href="#admin" id="nav-admin" hidden>Admin</a>
+  </nav>
+  <div class="acct" id="acct"><button class="btn" id="btn-login">Accedi</button></div>
+</div></header>
+
+<section class="hero" id="hero"><div class="w">
+  <div>
+    <h1>Le aziende trovano i creator giusti. I creator trovano campagne pagate.</h1>
+    <p>Pubblica una proposta di collaborazione, ricevi candidature e scegli il professionista adatto alla tua campagna.</p>
+    <form class="search" id="qform" role="search"><input id="q" placeholder="Cerca: beauty, TikTok, Palermo, video…" aria-label="Cerca proposte e creator"><button class="btn">Cerca</button></form>
+    <div class="stats"><div><b id="s-prop">–</b><span>proposte aperte</span></div><div><b id="s-cre">–</b><span>creator iscritti</span></div><div><b id="s-bud">–</b><span>budget in palio</span></div></div>
+  </div>
+  <img class="hero-logo" src="/logo-mark.webp" alt="" width="260" height="260">
+</div></section>
+
+<main class="w">
+  <section class="view" id="v-proposte">
+    <div class="head"><h2>Proposte di collaborazione</h2>
+      <div class="row"><select id="plat1" aria-label="Piattaforma"></select><select id="sort" aria-label="Ordina"><option value="new">Più recenti</option><option value="budget">Budget più alto</option><option value="deadline">Scadenza vicina</option></select></div></div>
+    <div class="filters" id="fcat1"></div>
+    <div class="grid" id="plist"><div class="empty">Caricamento…</div></div>
+  </section>
+
+  <section class="view" id="v-creator">
+    <div class="head"><div><h2>Trova creator e professionisti</h2><span class="note">I profili Premium appaiono per primi</span></div><select id="plat2" aria-label="Piattaforma"></select></div>
+    <div class="filters" id="fcat2"></div>
+    <div class="grid" id="clist"><div class="empty">Caricamento…</div></div>
+  </section>
+
+  <section class="view" id="v-pubblica">
+    <div class="head"><h2>Pubblica una proposta</h2></div>
+    <form class="form" id="pform" novalidate>
+      <label class="full">Titolo della campagna<input id="f-title" required maxlength="80" placeholder="Es. Lancio nuova linea skincare estiva"></label>
+      <label>Categoria<select id="f-cat"></select></label>
+      <label>Piattaforma<select id="f-plat"></select></label>
+      <label>Budget (€)<input id="f-bud" type="number" min="50" step="50" required></label>
+      <label>Scadenza candidature<input id="f-dead" type="date" required></label>
+      <label class="full">Città o "Remoto"<input id="f-city" maxlength="40" value="Remoto"></label>
+      <label class="full">Cosa chiedi ai creator<textarea id="f-desc" rows="5" required maxlength="1000" placeholder="Contenuti richiesti, tono, tempi di consegna…"></textarea></label>
+      <div class="full row"><button class="btn" type="submit">Pubblica proposta</button><span class="err" id="f-err" role="alert"></span></div>
+    </form>
+  </section>
+
+  <section class="view" id="v-attivita">
+    <div class="head"><h2>Le mie attività</h2><button class="ghost" id="btn-profile">Modifica profilo</button></div>
+    <div class="two">
+      <div class="box"><h3 id="act1-t">Attività</h3><div id="act1"></div></div>
+      <div class="box"><h3>Il mio abbonamento</h3><div id="act2"></div></div>
+    </div>
+  </section>
+
+  <section class="view" id="v-messaggi">
+    <div class="head"><h2>Messaggi</h2></div>
+    <div class="box" id="mlist"></div>
+  </section>
+
+  <section class="view" id="v-piani">
+    <div class="head"><div><h2>Piani e abbonamenti</h2><span class="note">Prezzi IVA esclusa, disdici quando vuoi</span></div>
+      <div class="seg" role="group" aria-label="Fatturazione"><button id="b-m" aria-pressed="true">Mensile</button><button id="b-y" aria-pressed="false">Annuale −20%</button></div></div>
+    <div class="seg" role="group" aria-label="Piani per" style="margin-bottom:16px"><button id="pp-brand" aria-pressed="true">Per aziende</button><button id="pp-creator" aria-pressed="false">Per creator</button></div>
+    <div class="plans" id="plans"></div>
+    <p class="note" style="margin-top:18px">Proposta in evidenza: € 19 per 7 giorni in cima alla bacheca, attivabile da "Le mie attività".</p>
+  </section>
+
+  <section class="view" id="v-admin">
+    <div class="head"><h2>Amministrazione</h2></div>
+    <div id="admin"></div>
+  </section>
+
+  <section class="view legal" id="v-termini"><h2>Termini di servizio</h2><p class="warn">Testo provvisorio da far rivedere a un legale prima del lancio.</p>
+    <p>PONTE mette in contatto aziende e creator. PONTE non è parte degli accordi tra loro: compensi, consegne e diritti sui contenuti sono concordati direttamente tra azienda e creator.</p>
+    <p>Gli abbonamenti si rinnovano automaticamente alla fine di ogni periodo e si possono disdire in qualsiasi momento da "Gestisci abbonamento"; la disdetta vale dal periodo successivo.</p>
+    <p>È vietato pubblicare proposte ingannevoli, illegali o che violano diritti di terzi. PONTE può nascondere contenuti segnalati e sospendere gli account che violano questi termini.</p></section>
+  <section class="view legal" id="v-privacy"><h2>Informativa privacy</h2><p class="warn">Testo provvisorio da far rivedere a un legale prima del lancio.</p>
+    <p>Titolare del trattamento: Julian Haramis (inserire dati completi e contatto).</p>
+    <p>Dati trattati: email e password (gestite da Netlify Identity), dati del profilo che inserisci, proposte, candidature e messaggi. I pagamenti sono gestiti da Stripe: PONTE non vede né conserva i dati delle carte.</p>
+    <p>Finalità: fornire il servizio, gestire gli abbonamenti, prevenire abusi. Base giuridica: esecuzione del contratto (art. 6.1.b GDPR) e legittimo interesse per la sicurezza.</p>
+    <p>Fornitori: Netlify (hosting, login, database), Stripe (pagamenti). Puoi chiedere accesso, rettifica o cancellazione dei tuoi dati scrivendo al titolare.</p></section>
+  <section class="view legal" id="v-cookie"><h2>Cookie</h2><p class="warn">Testo provvisorio da far rivedere a un legale prima del lancio.</p>
+    <p>PONTE usa solo cookie tecnici necessari per tenerti collegato (nf_jwt, nf_refresh). Non usa cookie di profilazione o di statistica di terze parti, quindi non è richiesto un banner di consenso.</p></section>
+</main>
+
+<footer><div class="w">
+  <span class="flogo"><img src="/logo.webp" alt="PONTE – marketplace per collaborazioni tra aziende e creator" width="270" height="89"></span>
+  <span class="links"><a href="#termini">Termini</a><a href="#privacy">Privacy</a><a href="#cookie">Cookie</a></span>
+</div></footer>
+
+<dialog id="dlg"><div class="dlg" id="dlgc"></div></dialog>
+<div class="toast" id="toast" role="status"></div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
